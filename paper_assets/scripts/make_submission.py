@@ -199,8 +199,11 @@ title_tex = fill((TPL / "Title_Page.tpl.tex").read_text(encoding="utf-8"), dict(
 # ---------------------------------------------------------------- cover letter
 cl = cfg["cover_letter"]
 decl = []
-decl.append("A separate title page carries the author details, as the double-anonymized review requires."
-            if anonymous else "A separate title page carries the author details and biographies.")
+# declarations.title_page_sentence: false drops the sentence on the separate title page
+# (the letter of 2026-11-22 was sent without it); an anonymous submission always keeps it.
+if anonymous or d.get("title_page_sentence", True):
+    decl.append("A separate title page carries the author details, as the double-anonymized review requires."
+                if anonymous else "A separate title page carries the author details and biographies.")
 if d.get("originality", True):
     decl.append("We confirm that this work is original, has not been published elsewhere and is not under consideration by another journal.")
 if d.get("all_authors_approved", True):

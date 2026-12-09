@@ -14,7 +14,7 @@
 \setlength{\parskip}{0.7em}
 \pagestyle{empty}
 \newcommand{\journalname}[1]{\emph{#1}}   % a journal name is a title, not an emphasis
-\newcommand{\HC}{HCMAGRL\xspace}
+\newcommand{\HC}{\mbox{HCMAGRL}\xspace}   % the acronym is never hyphenated
 \input{../macros/results}                 % the letter's numbers come from the same macros as the body
 \InputIfFileExists{../macros/industrial-results}{}{}   % case-study macros, when the manuscript has them
 
@@ -27,20 +27,15 @@ Dear <<editor>>,
 We submit the manuscript entitled ``<<title>>'' for consideration as a <<article_type>> in \journalname{<<journal>>}.
 
 <<problem>> <<idea>>
-
 <<components>> <<result>>
 
 <<fit_paragraph>>
 
 <<declarations>>
-
 <<reviewers>>Thank you for considering our manuscript. Please contact me if any further information is required.
 
-\begin{minipage}{\linewidth}          % the closing and the signature stay on one page
 Yours sincerely,
 
-\vspace{1.6em}
 <<signatory_block>>
-\end{minipage}\par
 <<references>>
 \end{document}
