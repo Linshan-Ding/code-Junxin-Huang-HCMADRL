@@ -16,14 +16,18 @@ Outputs (all under figures/data/):
                               median and quartiles over instances, raw and smoothed
     convergence_reference.csv the reference of every instance and the method holding it
     eval_cells.csv            per (method, instance, weight) mean/std over 20 seeds
-    cell_scores.csv           min-max normalized scalarized score + rank per cell
     pareto_points.csv         every evaluation, with the non-dominated ones flagged
-    stats_summary.csv         paired Wilcoxon, Cohen's d, average ranks, Nemenyi CD
+    stats_pairwise.csv        mean makespan and cost gaps of HCMAGRL over the 135 settings
     indicators.csv            IGD / Spread / HV per instance (from HCMADRL.xlsx)
     indicator_winrate.csv     per-indicator win rates (from HCMADRL.xlsx)
     benchmark_rmssp.csv       RMSSP makespan vs metaheuristic baselines
     runtime.csv               mean seconds per training episode by method and size
     instances.csv             the 27 generated instances and their dimensions
+    budget_aligned.csv        makespan, cost and F of every method, instance and weight
+                              at 500 episodes (evaluation and training rollouts), at the
+                              budget of its comparison family and at 480 trajectories
+    budget_curves.csv         learning curves against environment transitions, divided
+                              by the budget of the comparison family
 """
 from __future__ import annotations
 
@@ -66,13 +70,6 @@ INSTANCE_ORDER = [
     "M12_A15_R4_J2", "M12_A15_R6_J3", "M12_A15_R8_J4",
 ]
 CID = {name: f"C{i + 1}" for i, name in enumerate(INSTANCE_ORDER)}
-
-# Nemenyi two-tailed critical values q_alpha at alpha=0.05, indexed by k.
-NEMENYI_Q05 = {
-    2: 1.960, 3: 2.343, 4: 2.569, 5: 2.728, 6: 2.850, 7: 2.949,
-    8: 3.031, 9: 3.102, 10: 3.164,
-}
-
 
 def parse_instance(name: str) -> dict:
     m = re.fullmatch(r"M(\d+)_A(\d+)_R(\d+)_J(\d+)", name)
@@ -119,8 +116,10 @@ def build_convergence() -> None:
     unsmoothed, together with their centred moving averages. The figures and
     the result macros read these columns, so the smoothing is defined once.
     A per-episode value in a log is itself a mean over the rollout workers of
-    the run: six for HCMAGRL, four for the ablated variants, one for the
-    baselines.
+    the run, read from its config_snapshot.yaml: four or six for HCMAGRL (four
+    on the twelve M4 and M8_A6 instances), four for the ablated variants, one
+    for the baselines. An episode is therefore not a unit of equal experience,
+    which build_budget() addresses.
     """
     rows, refs = [], []
     for weight, wdir in (("balanced", "wt0.5_wc0.5"), ("makespan", "wt1_wc0")):
@@ -176,24 +175,7 @@ def build_eval() -> pd.DataFrame:
     cells.to_csv(OUT / "eval_cells.csv", index=False)
     print(f"  eval_cells.csv           {len(cells):>6} rows")
 
-    # Within each (instance, weight) cell the two objectives are min-max scaled
-    # across the 9 methods, then combined with that cell's own preference
-    # weights. This makes the 135 cells commensurable for ranking.
-    scored = cells.copy()
-    cell = scored.groupby(["instance_id", "alpha_t"])
-    for obj in ("makespan", "cost"):
-        lo = cell[f"{obj}_mean"].transform("min")
-        hi = cell[f"{obj}_mean"].transform("max")
-        rng = hi - lo
-        scored[f"{obj}_norm"] = np.where(rng == 0, 0.0,
-                                         (scored[f"{obj}_mean"] - lo) / rng.replace(0, np.nan))
-        scored[f"{obj}_norm"] = scored[f"{obj}_norm"].fillna(0.0)
-    scored["score"] = (scored["alpha_t"] * scored["makespan_norm"]
-                       + scored["alpha_c"] * scored["cost_norm"])
-    scored["rank"] = scored.groupby(["instance_id", "alpha_t"])["score"].rank(method="average")
-    scored.to_csv(OUT / "cell_scores.csv", index=False)
-    print(f"  cell_scores.csv          {len(scored):>6} rows")
-    return scored
+    return cells
 
 
 def nondominated(points: np.ndarray) -> np.ndarray:
@@ -239,76 +221,31 @@ def build_pareto() -> None:
 
 
 # --------------------------------------------------------------------------
-# 3. Statistics: paired Wilcoxon, Cohen's d, Friedman + Nemenyi
+# 3. Mean gaps of the raw objectives at 500 episodes
 # --------------------------------------------------------------------------
-def build_stats(scored: pd.DataFrame) -> None:
-    key = ["instance_id", "alpha_t"]
-    wide = scored.pivot_table(index=key, columns="method", values="score")
-    m_wide = scored.pivot_table(index=key, columns="method", values="makespan_mean")
-    c_wide = scored.pivot_table(index=key, columns="method", values="cost_mean")
+def build_stats(cells: pd.DataFrame) -> None:
+    """Mean makespan and cost gaps of HCMAGRL over the 135 settings.
 
+    These are the descriptive gaps of Table main_results. The tests of
+    Section 6.7 treat the instance as the unit and use the scalarized
+    objective, so make_tables.py computes them from budget_aligned.csv.
+    """
+    key = ["instance_id", "alpha_t"]
     rows = []
-    for metric, table, better in (("score", wide, "lower"),
-                                  ("makespan", m_wide, "lower"),
-                                  ("cost", c_wide, "lower")):
+    for metric in ("makespan", "cost"):
+        table = cells.pivot_table(index=key, columns="method", values=f"{metric}_mean")
         a = table[OURS]
         for other in table.columns:
             if other == OURS:
                 continue
             b = table[other]
-            diff = (a - b).dropna()
-            if diff.empty or np.allclose(diff, 0):
-                continue
-            w_stat, p = stats.wilcoxon(a, b)
-            # Paired Cohen's d (mean difference over sd of the differences).
-            d_val = diff.mean() / diff.std(ddof=1) if diff.std(ddof=1) else np.nan
-            rel = 100.0 * (a.mean() - b.mean()) / b.mean() if b.mean() else np.nan
-            rows.append({
-                "metric": metric, "method_a": OURS, "method_b": other,
-                "mean_a": a.mean(), "mean_b": b.mean(), "rel_gap_pct": rel,
-                "statistic": w_stat, "p_value": p, "cohens_d": d_val,
-                "n_pairs": len(diff), "better": better,
-            })
+            rows.append({"metric": metric, "method_a": OURS, "method_b": other,
+                         "mean_a": a.mean(), "mean_b": b.mean(),
+                         "rel_gap_pct": 100.0 * (a.mean() - b.mean()) / b.mean(),
+                         "n_pairs": len(a)})
     pairwise = pd.DataFrame(rows)
     pairwise.to_csv(OUT / "stats_pairwise.csv", index=False)
     print(f"  stats_pairwise.csv       {len(pairwise):>6} rows")
-
-    def friedman_nemenyi(sub: pd.DataFrame, family: str) -> pd.DataFrame:
-        """Rank within the given family, then Friedman with the Nemenyi CD.
-
-        The comparison families are adjudicated separately. The ablation study
-        and the baseline comparison answer different questions and are not
-        compared with one another, so correcting across their union would only
-        inflate the critical difference without controlling any error rate we
-        actually care about.
-        """
-        s = sub.copy()
-        s["r"] = s.groupby(key)["score"].rank(method="average")
-        w = s.pivot_table(index=key, columns="method", values="r").dropna()
-        k, N = w.shape[1], len(w)
-        chi2, p = stats.friedmanchisquare(*[w[c].to_numpy() for c in w.columns])
-        cd = NEMENYI_Q05[k] * np.sqrt(k * (k + 1) / (6.0 * N))
-        out = (w.mean().rename("avg_rank").reset_index()
-                .sort_values("avg_rank").reset_index(drop=True))
-        out.insert(0, "family", family)
-        out["k_methods"], out["n_blocks"] = k, N
-        out["friedman_chi2"], out["friedman_p"], out["nemenyi_cd"] = chi2, p, cd
-        best = out["avg_rank"].iloc[0]
-        out["gap_to_best"] = out["avg_rank"] - best
-        out["separated"] = out["gap_to_best"] > cd
-        print(f"  [{family}] k={k} N={N} chi2={chi2:.1f} p={p:.3g} CD={cd:.3f}")
-        return out
-
-    families = {
-        "ablation": [OURS] + ABLATION[1:],
-        "baseline": [OURS] + RL_BASELINES[1:],
-    }
-    parts = [friedman_nemenyi(scored[scored.method.isin(ms)], fam)
-             for fam, ms in families.items()]
-    parts.append(friedman_nemenyi(scored, "all"))
-    summary = pd.concat(parts, ignore_index=True)
-    summary.to_csv(OUT / "stats_summary.csv", index=False)
-    print(f"  stats_summary.csv        {len(summary):>6} rows")
 
 
 # --------------------------------------------------------------------------
@@ -434,6 +371,160 @@ def build_instances() -> None:
     print(f"  instances.csv            {len(df):>6} rows")
 
 
+# --------------------------------------------------------------------------
+# 8. Equal-budget re-analysis of the training rollouts
+# --------------------------------------------------------------------------
+WEIGHTS = (1.0, 0.75, 0.5, 0.25, 0.0)
+WINDOWS = (36, 24)        # trailing trajectories, whole episodes for 1, 4 and 6 workers
+ALIGN_TRAJECTORIES = 480  # episode 80, 120 and 480 for 6, 4 and 1 workers
+FAMILIES = {"ablation": ABLATION, "baseline": RL_BASELINES}
+CURVE_GRID = np.logspace(-3, 1, 241)   # transitions divided by the family budget
+CURVE_SMOOTH_HALF = 4                  # 9 grid points, about a seventh of a decade
+
+
+def fw(w: float) -> str:
+    """Weight as it appears in run names: 1, 0, 0.25 (run_weight_sweep.py:format_weight)."""
+    return str(int(round(w))) if abs(w - round(w)) < 1e-9 else f"{w:.2f}".rstrip("0").rstrip(".")
+
+
+def rollout_workers(run: Path) -> int:
+    m = re.search(r"^\s*num_workers:\s*(\d+)", (run / "config_snapshot.yaml").read_text(), re.M)
+    if not m:
+        raise ValueError(f"no num_workers in {run}/config_snapshot.yaml")
+    return int(m.group(1))
+
+
+def trajectories(src: str, inst: str, w: float) -> tuple[pd.DataFrame, int]:
+    """Every trajectory of one run in the order it was collected.
+
+    worker_details.csv holds one row per (episode, worker) with the makespan,
+    the cost and the number of environment transitions of the trajectory.
+    """
+    run = CODE / "result" / src / f"{src}_wt{fw(w)}_wc{fw(1 - w)}_{inst}"
+    d = (pd.read_csv(run / "worker_details.csv")
+           .sort_values(["global_episode", "worker_id"], kind="stable").reset_index(drop=True))
+    W = rollout_workers(run)
+    sizes = d.groupby("global_episode").size()
+    assert sizes.eq(W).all() and sizes.index.max() == 500, f"{run}: incomplete log"
+    assert d["done"].astype(bool).all(), f"{run}: unfinished trajectory"
+    d["transitions"] = d["steps"].cumsum()
+    return d, W
+
+
+def window(d: pd.DataFrame, W: int, last_episode: int, width: int) -> tuple[float, float, int]:
+    """Mean makespan and cost of the trailing `width` trajectories that end with
+    episode `last_episode`, or of all trajectories so far when fewer exist."""
+    sel = d[(d.global_episode > last_episode - width // W) & (d.global_episode <= last_episode)]
+    return float(sel.makespan.mean()), float(sel.cost.mean()), len(sel)
+
+
+def build_budget() -> None:
+    """Compare the methods at equal environment interaction.
+
+    The methods ran different numbers of rollout workers per episode, so at
+    500 episodes HCMAGRL has collected four or six times the trajectories of a
+    baseline. Two alignments re-read the training logs at an equal budget.
+
+    family        the budget, counted in environment transitions, is the
+                  largest that every method of the comparison family reaches
+                  in the setting (the smallest of their totals), and each
+                  method is read at the last episode that ends within it
+    trajectories  every method is read after 480 trajectories, the last
+                  episode at which all nine methods have collected as many
+
+    The value at an alignment is the mean of the trailing WINDOWS trajectories,
+    so every method is averaged over the same number of rollouts. The training
+    rollouts are stochastic and an evaluation exists only at 500 episodes, so
+    the CSV also holds the training value at episode 500 for calibration.
+
+    F uses one pair of references per instance for every method: the best
+    evaluated mean makespan at alpha_t = 1 and the best evaluated mean cost at
+    alpha_t = 0 of any method.
+    """
+    ev = pd.read_csv(OUT / "eval_cells.csv")
+    ref_ms = ev[ev.alpha_t == 1.0].groupby("instance_id").makespan_mean.min()
+    ref_cost = ev[ev.alpha_t == 0.0].groupby("instance_id").cost_mean.min()
+
+    rows = [{"alignment": "evaluation", "family": "all", "window": 0, "method": r.method,
+             "instance_id": r.instance_id, "alpha_t": r.alpha_t, "workers": np.nan,
+             "episode": 500, "budget": np.nan, "trajectories": np.nan,
+             "makespan": r.makespan_mean, "cost": r.cost_mean} for r in ev.itertuples()]
+    curves = []
+    logs = {(label, inst, w): trajectories(src, inst, w)
+            for src, label in METHODS.items() for inst in INSTANCE_ORDER for w in WEIGHTS}
+    for inst in INSTANCE_ORDER:
+        for w in WEIGHTS:
+            ends = {m: d.groupby("global_episode").transitions.max()
+                    for (m, i, ww), (d, W) in logs.items() if i == inst and ww == w}
+            for width in WINDOWS:
+                for m in METHODS.values():
+                    d, W = logs[m, inst, w]
+                    for alignment, episode in (("training", 500),
+                                               ("trajectories", ALIGN_TRAJECTORIES // W)):
+                        ms, cost, n = window(d, W, episode, width)
+                        rows.append({"alignment": alignment, "family": "all", "window": width,
+                                     "method": m, "instance_id": inst, "alpha_t": w,
+                                     "workers": W, "episode": episode,
+                                     "budget": float(ends[m].loc[episode]),
+                                     "trajectories": episode * W, "makespan": ms, "cost": cost})
+                for fam, members in FAMILIES.items():
+                    budget = min(float(ends[m].iloc[-1]) for m in members)
+                    for m in members:
+                        d, W = logs[m, inst, w]
+                        episode = int(ends[m][ends[m] <= budget].index.max())
+                        ms, cost, n = window(d, W, episode, width)
+                        rows.append({"alignment": "family", "family": fam, "window": width,
+                                     "method": m, "instance_id": inst, "alpha_t": w,
+                                     "workers": W, "episode": episode, "budget": budget,
+                                     "trajectories": episode * W, "makespan": ms, "cost": cost})
+                        if width == WINDOWS[0] and w == 0.5:
+                            curves += budget_curve(d, W, budget, width, m, fam, inst,
+                                                   ref_ms[inst], ref_cost[inst])
+    df = pd.DataFrame(rows)
+    df["F"] = (df.alpha_t * df.makespan / df.instance_id.map(ref_ms)
+               + (1 - df.alpha_t) * df.cost / df.instance_id.map(ref_cost))
+    df.to_csv(OUT / "budget_aligned.csv", index=False, float_format="%.8g")
+    print(f"  budget_aligned.csv       {len(df):>6} rows")
+
+    c = pd.DataFrame(curves)
+    out = []
+    for (fam, m, metric), g in c.groupby(["family", "method", "metric"], sort=False):
+        wide = g.pivot(index="x", columns="instance_id", values="value")
+        wide = wide[wide.notna().all(axis=1)]          # every instance has a value
+        med = wide.median(axis=1).to_numpy()
+        q25, q75 = wide.quantile(0.25, axis=1).to_numpy(), wide.quantile(0.75, axis=1).to_numpy()
+        out.append(pd.DataFrame({"family": fam, "method": m, "metric": metric, "x": wide.index,
+                                 "median": med, "q25": q25, "q75": q75,
+                                 "median_smooth": centred_ma(med, CURVE_SMOOTH_HALF),
+                                 "q25_smooth": centred_ma(q25, BAND_HALF),
+                                 "q75_smooth": centred_ma(q75, BAND_HALF),
+                                 "n_instances": wide.shape[1]}))
+    curves = pd.concat(out, ignore_index=True)
+    curves.to_csv(OUT / "budget_curves.csv", index=False, float_format="%.6g")
+    print(f"  budget_curves.csv        {len(curves):>6} rows")
+
+
+def budget_curve(d, W, budget, width, method, family, inst, ref_ms, ref_cost) -> list[dict]:
+    """The trailing-window means of one run at every point of CURVE_GRID.
+
+    The point x of the grid is x times the family budget of the setting. A run
+    contributes at x once its first episode has ended within x times the
+    budget and until its own total is reached.
+    """
+    ends = d.groupby("global_episode").transitions.max()
+    out = []
+    for x in CURVE_GRID:
+        done = ends[ends <= x * budget]
+        if done.empty or x * budget > ends.iloc[-1] * (1 + 1e-12):
+            continue
+        ms, cost, _ = window(d, W, int(done.index.max()), width)
+        out.append({"family": family, "method": method, "instance_id": inst, "x": x,
+                    "metric": "makespan", "value": ms / ref_ms})
+        out.append({"family": family, "method": method, "instance_id": inst, "x": x,
+                    "metric": "cost", "value": cost / ref_cost})
+    return out
+
+
 def main() -> int:
     if not CODE.exists():
         print(f"error: code repository not found at {CODE}", file=sys.stderr)
@@ -443,12 +534,13 @@ def main() -> int:
     print(f"source: {CODE}\ntarget: {OUT}\n")
     build_instances()
     build_convergence()
-    scored = build_eval()
+    cells = build_eval()
     build_pareto()
-    build_stats(scored)
+    build_stats(cells)
     build_indicators()
     build_benchmark()
     build_runtime()
+    build_budget()
     print("\ndone.")
     return 0
 

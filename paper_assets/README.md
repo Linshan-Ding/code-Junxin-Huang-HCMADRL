@@ -98,6 +98,7 @@ figures/src/fig-*.tex + figures/scifig-preamble.tex
 | 工具 | 输入 | 输出与副作用 |
 | --- | --- | --- |
 | [scripts/build_data.py](scripts/build_data.py) | `HCMAGRL_CODE` 下的算例、训练日志、评估明细及 Excel | 覆盖本目录 `figures/data/` 下对应的聚合 CSV |
+| [scripts/verify_model_accounting.py](scripts/verify_model_accounting.py) | 提交 `c2c632c` 父版本中的 135 个 HCMAGRL 检查点（`git show` 读取，不加载 torch）、各运行的 `worker_details.csv`、工业案例 smoke 运行与 `figures/data/industrial/plotted.json` | 覆盖本目录 `figures/data/model_check.csv` 与 `return_identity.csv`；任何约束违反或目标值不符时以非零码退出 |
 | [scripts/make_tables.py](scripts/make_tables.py) | 本目录的聚合 CSV | 覆盖论文仓库 `tables/` 下生成的表格和 `macros/results.tex` |
 | [scripts/make_industrial_macros.py](scripts/make_industrial_macros.py) | 论文仓库 `tables/industrial_results.tex` 与 `industrial_runtime.tex` | 覆盖论文仓库 `macros/industrial-results.tex`，与 run_07 共用 `industrial_case/macros.py` 的公式 |
 | [scripts/make_industrial_figures.py](scripts/make_industrial_figures.py) | `industrial_case/figures/fig_industrial_system.tex`、论文仓库两张工业结果表、本目录 `figures/data/industrial/plotted.json` | 覆盖论文仓库 `figures/fig_industrial_{system,performance,gantt}.pdf` 与两张工业结果表（只改方法名，数值不变） |
@@ -110,11 +111,12 @@ figures/src/fig-*.tex + figures/scifig-preamble.tex
 输入数据主要包括：
 
 - `data/<算例>/`：生成实例维度与统计信息。
-- `result/<方法>/<实验>/log.csv`：生成收敛曲线和运行时间统计。
-- `result/eval/eval_detail.csv`：生成评估聚合、标量评分、非支配点及统计检验结果。
+- `result/<方法>/<实验>/log.csv`：生成按回合的曲线和运行时间统计。
+- `result/<方法>/<实验>/worker_details.csv`：每条训练轨迹的完工时间、成本、环境转移数与回报，供等预算比较和回报恒等式核对；同目录 `config_snapshot.yaml` 给出每回合的 rollout worker 数。
+- `result/eval/eval_detail.csv`：生成评估聚合、非支配点及统计检验结果。
 - `result/HCMADRL.xlsx` 的 `RL`、`Ablation`、`VS DABC` 工作表：提供多目标指标、胜率及公开 RMSSP 基准数据。
 
-聚合目录已包含 `instances.csv`、`convergence.csv`、`convergence_reference.csv`、`eval_cells.csv`、`cell_scores.csv`、`pareto_points.csv`、`stats_pairwise.csv`、`stats_summary.csv`、`indicators.csv`、`indicator_winrate.csv`、`benchmark_rmssp.csv` 和 `runtime.csv`。**仅重绘现有图表时，可以跳过 `build_data.py`，直接使用这些文件。**
+聚合目录已包含 `instances.csv`、`convergence.csv`、`convergence_reference.csv`、`eval_cells.csv`、`pareto_points.csv`、`stats_pairwise.csv`、`budget_aligned.csv`、`budget_curves.csv`、`indicators.csv`、`indicator_winrate.csv`、`benchmark_rmssp.csv`、`runtime.csv`、`model_check.csv` 和 `return_identity.csv`。**仅重绘现有图表时，可以跳过 `build_data.py`，直接使用这些文件。**
 
 重新聚合不会自动运行模型，也不会从新训练的 `.pt` 生成评估 CSV。若替换了实验数据，需要先按输入格式准备相应日志、评估明细与 Excel；部分聚合函数会跳过缺失的训练日志，因此脚本运行成功也不能单独证明实验覆盖完整。
 
@@ -262,13 +264,21 @@ python3 scripts/check.py --paper "$HCMAGRL_PAPER" --venue aei
 
 [figures/scifig_style.py](figures/scifig_style.py) 为常规数据图设置颜色、线型、标记、字号和印刷尺寸；`save()` 统一输出论文 PDF 与本地 PNG。示意图使用 [figures/scifig-preamble.tex](figures/scifig-preamble.tex) 中的共享 TikZ 风格。
 
-训练曲线（`fig_convergence_rl`、`fig_convergence_ablation` 及 `fig_efficiency` 的 (b) 图）统一使用实线，以稀疏标记区分方法，由 `scifig_style.learning_curves()` 绘制。每条训练记录除以同一算例上九种方法中最好的最终值（最后 50 个回合的均值），因此各曲线保留各自的起始水平。细线为每个回合跨 27 个算例的中位数，粗线为 21 回合中心滑动平均，阴影为四分位距。参考值与平滑都在 `build_data.py` 的 `build_convergence()` 中计算，并写入 `convergence.csv` 与 `convergence_reference.csv`。正文引用的训练曲线数值由 `make_tables.py` 的 `convergence_macros()` 生成，该函数同时断言正文用文字陈述的排序，重新聚合后若排序改变，脚本会直接报错。
+训练曲线统一使用实线，以稀疏标记区分方法。图 7、图 8（`fig_convergence_rl`、`fig_convergence_ablation`）以环境转移数除以族预算为横轴（对数坐标，竖线标出族预算），纵轴为完工时间与重构成本除以该算例的公共参考值，即九种方法中 α_t = 1 时最好的评估平均完工时间与 α_t = 0 时最好的评估平均成本。每个点为该运行最近 36 条训练轨迹的均值，细线为跨 27 个算例的中位数，粗线为对数网格上 9 点中心滑动平均，阴影为平滑后的四分位距；数据由 `build_data.py` 的 `build_budget()` 写入 `budget_curves.csv`。`fig_efficiency` 的 (b) 图仍按回合绘制，由 `scifig_style.learning_curves()` 完成：每条记录除以同一算例上九种方法中最好的最终值（最后 50 个回合的均值），细线为每个回合的中位数，粗线为 21 回合中心滑动平均，数据来自 `build_convergence()` 写入的 `convergence.csv` 与 `convergence_reference.csv`。正文引用的曲线数值由 `make_tables.py` 的 `convergence_macros()` 生成，该函数同时断言正文用文字陈述的排序，重新聚合后若排序改变，脚本会直接报错。
 
 [figures/src/plot_pareto_joint.py](figures/src/plot_pareto_joint.py) 移植自仓库根目录的 `plot_pareto_front.py`。正文使用的两张联合分布图保留 seaborn JointGrid 风格、Set1 配色与填充核密度，输出 `fig_pareto_joint_rl.pdf` 和 `fig_pareto_joint_abl.pdf`。与根脚本相比，这里按方法分组、从聚合评估 CSV 取数据、每张图放置两个算例，并绘制非支配前沿连接线；具体差异写在脚本文档字符串中。
 
 另一个 [figures/src/plot_pareto.py](figures/src/plot_pareto.py) 输出 `fig_pareto_rl.pdf` 与 `fig_pareto_ablation.pdf`，属于常规多面板图。两种脚本输出名不同，批量运行不会互相覆盖。
 
 方法名映射在 `scripts/build_data.py` 中定义，包括 `HCMADRL → HCMAGRL`、`TD3 → D-DRL` 及四种消融名称。原始结果目录仍使用旧名称，重命名目录前需要同步处理数据读取逻辑。
+
+## 等预算比较、统计检验与模型核对
+
+各方法每回合的 rollout worker 数不同：HCMAGRL 在 M=4 及 M8_A6 的 12 个算例上为 4、其余 15 个为 6，消融变体为 4，基线为 1，因此 500 回合时 HCMAGRL 的轨迹数是基线的 4 到 6 倍。`build_data.py` 的 `build_budget()` 从 `worker_details.csv` 按（回合，worker）顺序累计环境转移数，给出两种对齐：族预算（比较族内各方法 500 回合总转移数的最小值，每个方法取在该预算内结束的最后一个回合），以及 480 条轨迹（6、4、1 个 worker 分别对应第 80、120、480 回合）。对齐点取最近 36 条训练轨迹的均值（24 条作敏感性检查），并保留第 500 回合的训练值，用于与评估值校准。结果写入 `budget_aligned.csv` 与 `budget_curves.csv`。
+
+`make_tables.py` 的 `budget_tables()` 以算例为单位：每个算例的统计量是五个权重上 log(F_HCMAGRL / F_X) 的均值，F 使用公共参考值；族内四个比较做精确 Wilcoxon 符号秩检验并作 Holm 校正，27 个算例区组上的 Friedman 检验作为总体检验，不做 Nemenyi。输出 `tables/statistics.tex`（评估、族预算、480 条轨迹三种对齐）、`tables/ranks.tex`（平均秩与 Friedman χ²）、`tables/budget_sensitivity.tex`（24 条窗口，以及只用 α_t ∈ {0,1} 的免参考检验）及对应宏，并断言正文陈述的每个结论，例如基线在三种对齐下均显著、消融中只有类型化异构图在三种对齐下均显著。这是对既有日志的事后分析：等预算处的数值来自随机训练策略，没有对应的评估。
+
+`verify_model_accounting.py` 不运行策略。它从 git 历史读取 135 个 HCMAGRL 检查点中保存的调度，映射为第 3.4 节修正后模型的变量并逐条检查约束，要求重算的完工时间与成本与仿真记录完全一致；在全部 1215 个运行的每条轨迹上核对第 4.4 节命题的回报恒等式；并核对工业案例的 smoke 运行与甘特图中的两个调度。结果写入 `model_check.csv` 与 `return_identity.csv`，`make_tables.py` 的 `model_check_macros()` 由此生成附录 B 引用的宏。
 
 ## 一致性检查与验证边界
 

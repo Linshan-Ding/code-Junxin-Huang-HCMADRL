@@ -17,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "figures" / "data"
@@ -86,13 +87,18 @@ def stars(p: float) -> str:
     return "$^{***}$" if p < 1e-3 else "$^{**}$" if p < 1e-2 else "$^{*}$" if p < 0.05 else ""
 
 
+def p_digits(p: float) -> str:
+    """Three decimals, or four below 0.01, so that a value never rounds across a star."""
+    return f"{p:.4f}" if p < 1e-2 else f"{p:.3f}"
+
+
 def fmt_p(p: float) -> str:
-    return r"$<$0.001" if p < 1e-3 else f"{p:.3f}"
+    return r"$<$0.001" if p < 1e-3 else p_digits(p)
 
 
 def p_relation(p: float) -> str:
     """A test result as it reads in a sentence or a table header: '$p < 0.001$' or '$p = 0.002$'."""
-    return "$p < 0.001$" if p < 1e-3 else f"$p = {p:.3f}$"
+    return "$p < 0.001$" if p < 1e-3 else f"$p = {p_digits(p)}$"
 
 
 def write(path: Path, body: str) -> None:
@@ -177,100 +183,360 @@ Method & $C_{\max}$ & $Z$ & $C_{\max}$ & $Z$ & $C_{\max}$ & $Z$ & $C_{\max}$ & $
         put(f"Makespan{SLUG[m]}", f"{d.makespan_mean.mean():.1f}")
         put(f"Cost{SLUG[m]}", f"{d.cost_mean.mean():.1f}")
 
+    # Section 6.3 and Appendix C state these orderings of the table
+    ms = {m: cells[cells.method == m].makespan_mean.mean() for m in ORDER}
+    cost = {m: cells[cells.method == m].cost_mean.mean() for m in ORDER}
+    group = {(m, M): cells[(cells.method == m) & (cells.M == M)] for m in ORDER for M in (4, 8, 12)}
+    assert ms[OURS] == min(ms.values()), "HCMAGRL has the shortest overall makespan"
+    shortest = {M: min(ORDER, key=lambda m: group[m, M].makespan_mean.mean()) for M in (4, 8, 12)}
+    assert shortest[4] == OURS and shortest[12] == OURS and shortest[8] != OURS, shortest
+    for M in (4, 8, 12):
+        for m in RL:
+            assert group[OURS, M].makespan_mean.mean() < group[m, M].makespan_mean.mean()
+            assert group[OURS, M].cost_mean.mean() < group[m, M].cost_mean.mean()
+    assert min(RL, key=ms.get) == "EDQN", "EDQN has the shortest makespan of the baselines"
+    assert max(RL, key=ms.get) == "DDQN" and max(RL, key=cost.get) == "DDQN"
+    assert min(ORDER, key=cost.get) == "w/o Hierarchy", "the flat variant has the lowest cost"
+    assert max([OURS] + ABLATION, key=ms.get) == "w/o Hierarchy"
+    listed = [OURS, "w/o Graph", "w/o Heterogeneity", "w/o EdgeAttn", "w/o Hierarchy",
+              "EDQN", "D-DRL", "SAC", "DDQN"]
+    assert sorted(ORDER, key=ms.get) == listed, "Appendix C lists the methods by makespan"
+
+
+def tradeoff_macros(cells: pd.DataFrame) -> None:
+    """How the objectives respond to the weight (Figure 9, Section 6.5).
+
+    As in the figure, each instance is divided by its own value at
+    alpha_t = 0.5 and the ratios are averaged over the instances.
+    """
+    rel = {}
+    for m in ORDER:
+        p = cells[cells.method == m].pivot_table(index="instance_id", columns="alpha_t",
+                                                 values=["makespan_mean", "cost_mean"])
+        rel[m] = (p["makespan_mean"].div(p["makespan_mean"][0.5], axis=0).mean(),
+                  p["cost_mean"].div(p["cost_mean"][0.5], axis=0).mean())
+    ms, cost = rel[OURS]
+    assert (np.diff(ms.to_numpy()) < 0).all(), "the makespan of HCMAGRL falls with alpha_t"
+    assert cost[0.0] > cost[0.25] and (np.diff(cost.loc[0.25:].to_numpy()) > 0).all(), \
+        "the cost of HCMAGRL rises from alpha_t = 0.25 on and is higher at 0 than at 0.25"
+    drop = {m: 1.0 - rel[m][0][1.0] / rel[m][0][0.0] for m in [OURS] + ABLATION}
+    dev = max((rel[m][0] - 1.0).abs().max() for m in RL)
+    assert min(drop[m] for m in ABLATION) > 0.1 and dev < 0.05
+    put("TradeoffMsDropOurs", f"{100 * drop[OURS]:.0f}\\%")
+    put("TradeoffMsDropVariantMin", f"{100 * min(drop[m] for m in ABLATION):.0f}\\%")
+    put("TradeoffBaseMsDev", f"{100 * dev:.0f}\\%")
+
 
 # --------------------------------------------------------------------------
-def table_stats(pair: pd.DataFrame, summ: pd.DataFrame) -> None:
+def gap_macros(pair: pd.DataFrame) -> None:
+    """Mean relative gaps of HCMAGRL over the 135 settings at 500 episodes,
+    which Table main_results reports per cell count and Section 6.3 quotes."""
+    for _, r in pair.iterrows():
+        tag = {"makespan": "Ms", "cost": "Cost"}[r.metric]
+        put(f"Gap{tag}{SLUG[r.method_b]}", f"{abs(r.rel_gap_pct):.1f}\\%")
+        assert r.rel_gap_pct < 0 or r.method_b in ABLATION, f"{r.method_b} beats HCMAGRL on {r.metric}"
+    put("NCells", str(int(pair.n_pairs.iloc[0])))
+
+
+# --------------------------------------------------------------------------
+# The scalarized objective with the instance as the unit (Section 6.7)
+# --------------------------------------------------------------------------
+# tag, alignment, window: the three alignments of the main table and the
+# shorter window that the appendix checks them with
+ALIGNMENTS = (("Eval", "evaluation", 0), ("Budget", "family", 36), ("Traj", "trajectories", 36))
+SHORT = (("BudgetShort", "family", 24), ("TrajShort", "trajectories", 24))
+ALIGN_HEAD = {"Eval": "500 episodes, evaluation", "Budget": "Family budget, training",
+              "Traj": "480 trajectories, training", "BudgetShort": "Family budget",
+              "TrajShort": "480 trajectories"}
+FAMILIES = (("baseline", RL, "Reinforcement learning baselines"),
+            ("ablation", ABLATION, "Ablated variants"))
+ALPHA = 0.05
+
+
+def holm(p: np.ndarray) -> np.ndarray:
+    """Holm step-down adjustment of a family of p-values."""
+    order, adj, run = np.argsort(p), np.empty(len(p)), 0.0
+    for k, i in enumerate(order):
+        run = max(run, (len(p) - k) * p[i])
+        adj[i] = min(1.0, run)
+    return adj
+
+
+def family_test(bud: pd.DataFrame, alignment: str, window: int, family: str,
+                weights: tuple | None = None) -> dict:
+    """HCMAGRL against the other four methods of a family, one block per instance.
+
+    The statistic of an instance is the mean over its weights of
+    log(F_HCMAGRL / F_X), negative when HCMAGRL is better. Restricted to the
+    weights 0 and 1 it is the log ratio of the raw objective, which needs no
+    reference. Exact Wilcoxon signed-rank tests are Holm-corrected over the
+    four comparisons, and the Friedman test ranks the five methods within
+    each instance.
+    """
+    members = [OURS] + dict((f, m) for f, m, _ in FAMILIES)[family]
+    s = bud[bud.alignment == alignment]
+    if alignment != "evaluation":
+        s = s[s.window == window]
+    if alignment == "family":
+        s = s[s.family == family]
+    s = s[s.method.isin(members)]
+    if weights is not None:
+        s = s[s.alpha_t.isin(weights)]
+    logf = np.log(s.pivot_table(index=["instance_id", "alpha_t"], columns="method", values="F"))
+    block = logf.groupby(level=0).mean()[members]
+    assert len(block) == 27 and block.notna().all().all()
+    out = {"methods": {}, "n": len(block)}
+    raw = []
+    for m in members[1:]:
+        d = block[OURS] - block[m]
+        raw.append(stats.wilcoxon(d, method="exact").pvalue)
+        out["methods"][m] = {"better": int((d < 0).sum()),
+                             "delta": 100.0 * (np.exp(np.median(d)) - 1.0), "p": raw[-1]}
+    for m, pa in zip(members[1:], holm(np.array(raw))):
+        out["methods"][m]["p_holm"] = pa
+        out["methods"][m]["separated"] = pa < ALPHA
+    chi2, pf = stats.friedmanchisquare(*[block[m] for m in members])
+    out["friedman"], out["friedman_p"] = chi2, pf
+    out["ranks"] = block.rank(axis=1).mean().to_dict()
+    # settings in which one method dominates the other on both objectives
+    for m in members[1:]:
+        a = s[s.method == OURS].set_index(["instance_id", "alpha_t"])
+        b = s[s.method == m].set_index(["instance_id", "alpha_t"]).loc[a.index]
+        dom = ((a.makespan <= b.makespan) & (a.cost <= b.cost)
+               & ((a.makespan < b.makespan) | (a.cost < b.cost)))
+        lost = ((b.makespan <= a.makespan) & (b.cost <= a.cost)
+                & ((b.makespan < a.makespan) | (b.cost < a.cost)))
+        out["methods"][m].update(dominates=int(dom.sum()), dominated=int(lost.sum()),
+                                 ms_better=int((a.makespan < b.makespan).sum()),
+                                 cost_better=int((a.cost < b.cost).sum()), settings=len(a))
+    return out
+
+
+def budget_tables(bud: pd.DataFrame) -> None:
+    res = {(tag, fam): family_test(bud, al, w, fam)
+           for tag, al, w in ALIGNMENTS + SHORT for fam, _, _ in FAMILIES}
+    single = {(tag, fam): family_test(bud, al, w, fam, weights=(0.0, 1.0))
+              for tag, al, w in ALIGNMENTS for fam, _, _ in FAMILIES}
+
+    def cells(r: dict) -> str:
+        return f"${r['delta']:+.1f}$ & {r['better']} & {fmt_p(r['p_holm'])}{stars(r['p_holm'])}"
+
+    # ---- statistics.tex: the three alignments
     rows = []
-    for group, members in (("Ablated variants", ABLATION),
-                           ("Reinforcement learning baselines", RL)):
-        rows.append(rf"\multicolumn{{8}}{{l}}{{\textit{{{group}}}}} \\")
+    for fam, members, label in reversed(FAMILIES):
+        rows.append(rf"\multicolumn{{10}}{{l}}{{\textit{{{label}}}}} \\")
         for m in members:
-            r = pair[(pair.metric == "score") & (pair.method_b == m)].iloc[0]
-            rm = pair[(pair.metric == "makespan") & (pair.method_b == m)].iloc[0]
-            rc = pair[(pair.metric == "cost") & (pair.method_b == m)].iloc[0]
-            rows.append(
-                f"\\quad {TEX[m]} & {rm.rel_gap_pct:+.2f} & {fmt_p(rm.p_value)}{stars(rm.p_value)} & "
-                f"{rc.rel_gap_pct:+.2f} & {fmt_p(rc.p_value)}{stars(rc.p_value)} & "
-                f"{r.rel_gap_pct:+.2f} & {fmt_p(r.p_value)}{stars(r.p_value)} & "
-                f"{r.cohens_d:+.2f} \\\\")
+            rows.append(f"\\quad {TEX[m]} & "
+                        + " & ".join(cells(res[tag, fam]["methods"][m]) for tag, _, _ in ALIGNMENTS)
+                        + r" \\")
         rows.append(r"\addlinespace")
-    n = int(pair[pair.metric == "score"].n_pairs.iloc[0])
-    body = (r"""\begin{tabular}{lrrrrrrr}
+    head = " & ".join(rf"\multicolumn{{3}}{{c}}{{{ALIGN_HEAD[t]}}}" for t, _, _ in ALIGNMENTS)
+    body = (r"""\begin{tabular}{lrrrrrrrrr}
 \toprule
- & \multicolumn{2}{c}{Makespan $C_{\max}$} & \multicolumn{2}{c}{Cost $Z$} &
- \multicolumn{3}{c}{Scalarized score} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-8}
-HCMAGRL versus & $\Delta$ (\%) & $p$ & $\Delta$ (\%) & $p$ & $\Delta$ (\%) & $p$ &
- Cohen's $d$ \\
+ & """ + head + r""" \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+HCMAGRL versus & $\Delta$ (\%) & Better & $p$ & $\Delta$ (\%) & Better & $p$ &
+ $\Delta$ (\%) & Better & $p$ \\
 \midrule
 """ + "\n".join(rows[:-1]) + r"""
 \bottomrule
-\multicolumn{8}{l}{\footnotesize Paired Wilcoxon signed-rank test over
- $N=""" + str(n) + r"""$ (instance, weight) settings, each a mean over 20} \\
-\multicolumn{8}{l}{\footnotesize evaluation seeds. Negative $\Delta$ favors
- HCMAGRL. $^{*}p<0.05$, $^{**}p<0.01$, $^{***}p<0.001$.} \\
+\multicolumn{10}{l}{\footnotesize $\Delta$ is the median over the 27 instances of the
+ geometric mean over the five weights of the ratio of $F$ of HCMAGRL} \\
+\multicolumn{10}{l}{\footnotesize to $F$ of the compared method, minus one, so negative
+ values favor HCMAGRL. Better counts the instances out of 27} \\
+\multicolumn{10}{l}{\footnotesize in which HCMAGRL has the lower $F$. The $p$ values come
+ from exact Wilcoxon signed-rank tests, Holm-corrected within} \\
+\multicolumn{10}{l}{\footnotesize each family. $^{*}p<0.05$, $^{**}p<0.01$,
+ $^{***}p<0.001$.} \\
 \end{tabular}""")
     write(TABLES / "statistics.tex", body)
 
-    for _, r in pair.iterrows():
-        tag = {"score": "Score", "makespan": "Ms", "cost": "Cost"}[r.metric]
-        put(f"Gap{tag}{SLUG[r.method_b]}", f"{abs(r.rel_gap_pct):.1f}\\%")
-        put(f"P{tag}{SLUG[r.method_b]}",
-            "$<$0.001" if r.p_value < 1e-3 else f"{r.p_value:.3f}")
-    put("NCells", str(n))
-    # Per-family Friedman/Nemenyi macros: FriedmanChiAblation, NemenyiCDAblation,
-    # RankAblationOurs, ... plus the pooled nine-method family "All".
-    for fam in summ["family"].unique():
-        f = summ[summ.family == fam]
-        tag = fam.capitalize()
-        put(f"FriedmanChi{tag}", f"{f.friedman_chi2.iloc[0]:.1f}")
-        put(f"FriedmanP{tag}", p_relation(f.friedman_p.iloc[0]))
-        put(f"NemenyiCD{tag}", f"{f.nemenyi_cd.iloc[0]:.3f}")
-        put(f"KMethods{tag}", str(int(f.k_methods.iloc[0])))
-        for _, r in f.iterrows():
-            put(f"Rank{tag}{SLUG[r.method]}", f"{r.avg_rank:.2f}")
-            if r.method != OURS:
-                put(f"RankGap{tag}{SLUG[r.method]}", f"{r.gap_to_best:.2f}")
-        sep = f[(f.method != OURS) & f.separated]["method"].tolist()
-        put(f"NSeparated{tag}", str(len(sep)))
-
-
-# --------------------------------------------------------------------------
-def table_ranks(summ: pd.DataFrame) -> None:
-    """Average ranks with the Nemenyi outcome, per comparison family."""
+    # ---- ranks.tex: Friedman over the instance blocks
     rows = []
-    for fam, label in (("baseline", "Reinforcement learning baselines"),
-                       ("ablation", "Ablated variants")):
-        f = summ[summ.family == fam].sort_values("avg_rank")
-        cd = f.nemenyi_cd.iloc[0]
-        chi2 = f.friedman_chi2.iloc[0]
-        p = f.friedman_p.iloc[0]
-        rows.append(rf"\multicolumn{{4}}{{l}}{{\textit{{{label}}}: "
-                    rf"$\chi^2={chi2:.1f}$, {p_relation(p)}, "
-                    rf"CD $={cd:.3f}$}} \\")
-        for _, r in f.iterrows():
-            if r.method == OURS:
-                rows.append(rf"\quad {TEX[r.method]} & \textbf{{{r.avg_rank:.2f}}} "
-                            r"& --- & --- \\")
-            else:
-                mark = r"\checkmark" if r.separated else r"$\circ$"
-                rows.append(f"\\quad {TEX[r.method]} & {r.avg_rank:.2f} & "
-                            f"{r.gap_to_best:+.2f} & {mark} \\\\")
+    for fam, members, label in FAMILIES:
+        rows.append(rf"\multicolumn{{4}}{{l}}{{\textit{{{label}}}}} \\")
+        best = {tag: min(res[tag, fam]["ranks"].values()) for tag, _, _ in ALIGNMENTS}
+        for m in [OURS] + members:
+            vals = []
+            for tag, _, _ in ALIGNMENTS:
+                r = res[tag, fam]["ranks"][m]
+                vals.append(rf"\textbf{{{r:.2f}}}" if r == best[tag] else f"{r:.2f}")
+            rows.append(f"\\quad {TEX[m]} & " + " & ".join(vals) + r" \\")
+        rows.append(r"\quad Friedman $\chi^2$ & "
+                    + " & ".join(f"{res[t, fam]['friedman']:.1f}" for t, _, _ in ALIGNMENTS) + r" \\")
         rows.append(r"\addlinespace")
-    body = (r"""\begin{tabular}{lrrc}
+    assert all(res[t, f]["friedman_p"] < 1e-3 for t, _, _ in ALIGNMENTS for f, _, _ in FAMILIES)
+    body = (r"""\begin{tabular}{lrrr}
 \toprule
-Method & Avg. rank & $\Delta$ rank & Separated \\
+Method & """ + " & ".join(ALIGN_HEAD[t].split(",")[0] for t, _, _ in ALIGNMENTS) + r""" \\
 \midrule
 """ + "\n".join(rows[:-1]) + r"""
 \bottomrule
-\multicolumn{4}{l}{\footnotesize Friedman test with the Nemenyi post-hoc
- procedure over $N=135$ blocks, computed} \\
-\multicolumn{4}{l}{\footnotesize separately within each family. Lower ranks are
- better. \checkmark: the gap to} \\
-\multicolumn{4}{l}{\footnotesize HCMAGRL exceeds the critical difference;
- $\circ$: it does not.} \\
+\multicolumn{4}{l}{\footnotesize Average rank of $F$ within each family over the 27
+ instance} \\
+\multicolumn{4}{l}{\footnotesize blocks, lower is better. Every Friedman test has
+ $p < 0.001$.} \\
 \end{tabular}""")
     write(TABLES / "ranks.tex", body)
+
+    # ---- budget_sensitivity.tex: shorter window and reference-free settings
+    def short(r: dict) -> str:
+        return f"{r['better']} & {fmt_p(r['p_holm'])}{stars(r['p_holm'])}"
+
+    rows = []
+    for fam, members, label in reversed(FAMILIES):
+        rows.append(rf"\multicolumn{{11}}{{l}}{{\textit{{{label}}}}} \\")
+        for m in members:
+            rows.append(f"\\quad {TEX[m]} & "
+                        + " & ".join(short(res[t, fam]["methods"][m]) for t, _, _ in SHORT) + " & "
+                        + " & ".join(short(single[t, fam]["methods"][m]) for t, _, _ in ALIGNMENTS)
+                        + r" \\")
+        rows.append(r"\addlinespace")
+    body = (r"""\begin{tabular}{lrrrrrrrrrr}
+\toprule
+ & \multicolumn{4}{c}{Window of 24 trajectories} &
+ \multicolumn{6}{c}{Weights $\alpha_t \in \{0, 1\}$ only} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-11}
+ & \multicolumn{2}{c}{Family budget} & \multicolumn{2}{c}{480 trajectories} &
+ \multicolumn{2}{c}{500 episodes} & \multicolumn{2}{c}{Family budget} &
+ \multicolumn{2}{c}{480 trajectories} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}
+HCMAGRL versus & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ \\
+\midrule
+""" + "\n".join(rows[:-1]) + r"""
+\bottomrule
+\multicolumn{11}{l}{\footnotesize Better and $p$ as in Table~\ref{tab:stats}. With
+ $\alpha_t \in \{0, 1\}$ the ratio of $F$ is the ratio of the raw objective.} \\
+\end{tabular}""")
+    write(TABLES / "budget_sensitivity.tex", body)
+
+    # ---- macros, with the orderings the text states
+    for (tag, fam), r in res.items():
+        T = tag
+        put(f"FriedmanChi{T}{fam.capitalize()}", f"{r['friedman']:.1f}")
+        for m, x in r["methods"].items():
+            put(f"Better{T}{SLUG[m]}", str(x["better"]))
+            put(f"Delta{T}{SLUG[m]}", f"{abs(x['delta']):.1f}\\%")
+            put(f"PHolm{T}{SLUG[m]}", p_relation(x["p_holm"]))
+            put(f"Dominates{T}{SLUG[m]}", str(x["dominates"]))
+            put(f"Dominated{T}{SLUG[m]}", str(x["dominated"]))
+            put(f"MsBetter{T}{SLUG[m]}", str(x["ms_better"]))
+            put(f"CostBetter{T}{SLUG[m]}", str(x["cost_better"]))
+    for (tag, fam), r in single.items():
+        for m, x in r["methods"].items():
+            put(f"SingleBetter{tag}{SLUG[m]}", str(x["better"]))
+            put(f"SinglePHolm{tag}{SLUG[m]}", p_relation(x["p_holm"]))
+    # single-objective settings alone (Section 6.7): the baselines stay separated,
+    # the flat variant leads at equal budget, the typed graph only at 500 episodes
+    for tag, _, _ in ALIGNMENTS:
+        sb, sa = single[tag, "baseline"]["methods"], single[tag, "ablation"]["methods"]
+        assert all(x["separated"] and x["better"] > 27 / 2 for x in sb.values()), tag
+        assert not sa["w/o EdgeAttn"]["separated"] and not sa["w/o Graph"]["separated"]
+        assert bool(sa["w/o Heterogeneity"]["separated"]) == (tag == "Eval"), tag
+        if tag != "Eval":
+            assert sa["w/o Hierarchy"]["separated"] and sa["w/o Hierarchy"]["better"] < 27 / 2
+    for tag, _, _ in ALIGNMENTS:
+        base = res[tag, "baseline"]["methods"]
+        put(f"Better{tag}BaseMin", str(min(x["better"] for x in base.values())))
+        put(f"Delta{tag}BaseMin", f"{min(abs(x['delta']) for x in base.values()):.1f}\\%")
+        put(f"Delta{tag}BaseMax", f"{max(abs(x['delta']) for x in base.values()):.1f}\\%")
+        put(f"Dominates{tag}BaseMin", str(min(x["dominates"] for x in base.values())))
+        put(f"Dominated{tag}BaseMax", str(max(x["dominated"] for x in base.values())))
+        assert all(x["delta"] < 0 and x["p_holm"] < 1e-3 for x in base.values()), tag
+    assert min(x["better"] for x in res["Eval", "baseline"]["methods"].values()) == 27
+    put("NSettings", str(res["Eval", "baseline"]["methods"]["DDQN"]["settings"]))
+    put("AlignTrajectories", "480")
+    put("BudgetWindow", str(dict((t, w) for t, _, w in ALIGNMENTS)["Budget"]))
+    put("BudgetWindowShort", str(dict((t, w) for t, _, w in SHORT)["BudgetShort"]))
+    # the full model leads the ablation family at 500 episodes, the flat variant
+    # at both equal-budget alignments
+    lead = {t: min(res[t, "ablation"]["ranks"], key=res[t, "ablation"]["ranks"].get)
+            for t, _, _ in ALIGNMENTS}
+    assert lead == {"Eval": OURS, "Budget": "w/o Hierarchy", "Traj": "w/o Hierarchy"}, lead
+
+    sep = {t: {m for f, _, _ in FAMILIES for m, x in res[t, f]["methods"].items() if x["separated"]}
+           for t, _, _ in ALIGNMENTS + SHORT}
+    abl = set(ABLATION)
+    # the typed graph is separated everywhere, edge attention at 500 episodes and
+    # at the family budget only, the hierarchy and message passing nowhere
+    assert sep["Eval"] & abl == {"w/o Heterogeneity", "w/o EdgeAttn"}, sep["Eval"]
+    assert sep["Budget"] & abl == {"w/o Heterogeneity", "w/o EdgeAttn"}, sep["Budget"]
+    assert sep["Traj"] & abl == {"w/o Heterogeneity"}, sep["Traj"]
+    assert sep["BudgetShort"] == sep["Budget"] and sep["TrajShort"] == sep["Traj"]
+    for t in ("Budget", "Traj"):
+        flat = res[t, "ablation"]["methods"]["w/o Hierarchy"]
+        assert flat["delta"] > 0 and flat["better"] < 27 / 2, "the flat variant is ahead on F"
+        assert flat["ms_better"] > flat["settings"] / 2 > flat["cost_better"], "makespan for cost"
+    for t, _, _ in ALIGNMENTS:
+        het = res[t, "ablation"]["methods"]["w/o Heterogeneity"]
+        assert het["dominates"] > het["dominated"]
+    assert all(res[t, f]["ranks"][OURS] == min(res[t, f]["ranks"].values())
+               for t in ("Eval", "Budget", "Traj") for f in ("baseline",))
+    put("FlatBetterBudget", str(27 - res["Budget", "ablation"]["methods"]["w/o Hierarchy"]["better"]))
+    put("FlatBetterTraj", str(27 - res["Traj", "ablation"]["methods"]["w/o Hierarchy"]["better"]))
+
+    # weight by weight at the family budget, the flat variant leads only where
+    # cost is the sole objective (Section 6.4)
+    s = bud[(bud.alignment == "family") & (bud.family == "ablation") & (bud.window == 36)]
+    f = s.pivot_table(index=["instance_id", "alpha_t"], columns="method", values="F")
+    ours_better = (f[OURS] < f["w/o Hierarchy"]).groupby(level=1).sum()
+    flat_cost_only = 27 - int(ours_better[0.0])
+    others = ours_better.drop(0.0)
+    assert flat_cost_only > 27 / 2 and others.min() > 27 / 2, ours_better.to_dict()
+    put("FlatCostOnlyBudget", str(flat_cost_only))
+    put("HierOtherBudgetMin", str(int(others.min())))
+    put("HierOtherBudgetMax", str(int(others.max())))
+
+    # ---- all nine methods pooled, at the two alignments they share (Appendix C)
+    variants = [OURS] + ABLATION
+    for tag, al, w in (("Eval", "evaluation", 0), ("Traj", "trajectories", 36)):
+        s9 = bud[bud.alignment == al] if al == "evaluation" else bud[(bud.alignment == al)
+                                                                     & (bud.window == w)]
+        block = np.log(s9.pivot_table(index=["instance_id", "alpha_t"], columns="method",
+                                      values="F")).groupby(level=0).mean()
+        chi2, pf = stats.friedmanchisquare(*[block[m] for m in ORDER])
+        assert pf < 1e-3
+        ranks = block.rank(axis=1).mean()
+        assert max(ranks[m] for m in variants) < min(ranks[m] for m in RL), "families overlap"
+        put(f"FriedmanChiAll{tag}", f"{chi2:.1f}")
+        put(f"RankAll{tag}VariantMin", f"{min(ranks[m] for m in variants):.2f}")
+        put(f"RankAll{tag}VariantMax", f"{max(ranks[m] for m in variants):.2f}")
+        put(f"RankAll{tag}BaseMin", f"{min(ranks[m] for m in RL):.2f}")
+        put(f"RankAll{tag}BaseMax", f"{max(ranks[m] for m in RL):.2f}")
+
+    # ---- when HCMAGRL reaches the family budgets
+    f = bud[(bud.alignment == "family") & (bud.window == 36) & (bud.method == OURS)]
+    for fam, tag in (("baseline", "Base"), ("ablation", "Abl")):
+        for workers, wtag in ((6, "Six"), (4, "Four")):
+            put(f"BudgetEpOurs{tag}{wtag}",
+                f"{f[(f.family == fam) & (f.workers == workers)].episode.median():.0f}")
+    put("TrajEpisodesSix", str(480 // 6))
+    put("TrajEpisodesFour", str(480 // 4))
+
+    # ---- calibration of the training rollouts against the evaluation at 500 episodes
+    ev = bud[bud.alignment == "evaluation"].set_index(["method", "instance_id", "alpha_t"]).F
+    tr = bud[(bud.alignment == "training") & (bud.window == 36)].set_index(
+        ["method", "instance_id", "alpha_t"]).F
+    cal = (100.0 * (tr / ev.loc[tr.index] - 1.0)).groupby(level=0).median()
+    others = cal.drop(OURS)
+    put("CalibOurs", f"{cal[OURS]:.1f}\\%")
+    put("CalibOtherMin", f"${others.min():.1f}\\%$")
+    put("CalibOtherMax", f"{others.max():.1f}\\%")
+    smallest_gap = min(abs(x["delta"]) for x in res["Eval", "baseline"]["methods"].values())
+    assert cal.abs().max() < smallest_gap / 2, "calibration error comparable with the gaps"
+
+    # ---- the instances on which the evaluation is already matched in trajectories
+    four = sorted(f[(f.family == "ablation") & (f.workers == 4)].instance_id.unique())
+    assert four == sorted(i for i in bud.instance_id.unique()
+                          if i.startswith("M4_") or i.startswith("M8_A6_")), four
+    ev = bud[bud.alignment == "evaluation"]
+    logf = np.log(ev.pivot_table(index=["instance_id", "alpha_t"], columns="method", values="F"))
+    block = logf.groupby(level=0).mean().loc[four]
+    better = [int((block[OURS] < block[m]).sum()) for m in ABLATION]
+    put("MatchedInstances", str(len(four)))
+    put("MatchedBetterMin", str(min(better)))
+    put("MatchedBetterMax", str(max(better)))
+    assert all(b > len(four) / 2 for b in better)
 
 
 def table_indicators(ind: pd.DataFrame, win: pd.DataFrame) -> None:
@@ -347,8 +613,8 @@ Size $m\times n$ & """ + head + " & " + head + r""" \\
 """ + "\n".join(rows) + r"""
 \bottomrule
 \multicolumn{11}{l}{\footnotesize Makespan on the public RMSSP benchmark. The
- metaheuristic results are reported under the two termination criteria used by} \\
-\multicolumn{11}{l}{\footnotesize their source; HCMAGRL is a single set of
+ metaheuristic results are those of their source under its two termination} \\
+\multicolumn{11}{l}{\footnotesize criteria, and HCMAGRL is a single set of
  results compared against both. Best value per block in bold.} \\
 \end{tabular}""")
     write(TABLES / "benchmark.tex", body)
@@ -361,6 +627,15 @@ Size $m\times n$ & """ + head + " & " + head + r""" \\
             # Reported as a magnitude; the direction is stated in words.
             put(f"BenchGap{tag}{a}", f"{abs(100 * (ours - v) / v):.1f}\\%")
     put("BenchOurs", f"{ours:.1f}")
+    # Section 6.6: under the evaluation limit DABC leads on every size with ten
+    # jobs and HCMAGRL on every size with twenty
+    ev = {a: tab[("evaluations", a)] for a in ("DABC", OURS)}
+    for s in sizes:
+        n = int(s.split("x")[1])
+        if n == 10:
+            assert ev["DABC"][s] < ev[OURS][s], s
+        if n == 20:
+            assert ev[OURS][s] < ev["DABC"][s], s
 
 
 # --------------------------------------------------------------------------
@@ -427,78 +702,83 @@ FINAL_EPISODES = 50   # the window of a run's final value, as in build_data.py
 SETTLE_TOL = 0.05     # a curve has settled once it stays within 5% of its final level
 
 
-def convergence_macros(conv: pd.DataFrame) -> None:
+def convergence_macros(conv: pd.DataFrame, curves: pd.DataFrame) -> None:
     """The numbers that the text quotes from the learning curves.
 
-    Equal weights only, as in the figures. A curve is the per-episode median
-    over the instances of value / best final value on the instance. Its final
-    level is the mean of that median over the last FINAL_EPISODES episodes. A
-    curve has settled at the first episode after which its smoothed median
-    stays within SETTLE_TOL of the final level, and HCMAGRL has crossed the
-    baselines at the first episode after which its smoothed median stays below
-    all of theirs on both objectives. The text states these orderings, so the
-    script stops if a rerun overturns one of them.
+    Equal weights only, as in the figures. Figures 7 and 8 plot the median over
+    the instances of value / reference of F against environment transitions
+    divided by the family budget (budget_curves.csv). The level of a curve at
+    the budget is its value at x = 1. HCMAGRL has crossed the baselines at the
+    first point after which its smoothed median stays below all of theirs on
+    both objectives. The decision epochs per episode of Section 6.8 still come
+    from the per-episode logs (convergence.csv). The text states these
+    orderings, so the script stops if a rerun overturns one of them.
     """
-    b = conv[conv.weight == "balanced"]
-    ms, cost, steps = "makespan_mean", "cost_mean", "steps_mean"
+    def curve(fam, m, metric, col="median"):
+        d = curves[(curves.family == fam) & (curves.method == m) & (curves.metric == metric)]
+        d = d.sort_values("x")
+        return d.x.to_numpy(), d[col].to_numpy()
 
-    def curve(m, metric, col="median"):
-        return b[(b.method == m) & (b.metric == metric)].sort_values("episode")[col].to_numpy()
+    def at_budget(fam, m, metric):
+        x, y = curve(fam, m, metric)
+        i = int(np.argmin(np.abs(np.log(x))))
+        assert abs(np.log(x[i])) < 1e-9, f"{m} has no value at the budget"
+        return y[i]
 
-    def final(m, metric):
-        return curve(m, metric)[-FINAL_EPISODES:].mean()
-
-    def settled(m, metric):
-        s = curve(m, metric, "median_smooth")
-        off = np.flatnonzero(np.abs(s / final(m, metric) - 1.0) > SETTLE_TOL)
-        return 1 if off.size == 0 else int(off[-1]) + 2
-
-    put("ConvStartMsOurs", f"{curve(OURS, ms)[0]:.2f}")
-    put("ConvStartCostOurs", f"{curve(OURS, cost)[0]:.2f}")
-    for m in [OURS] + ABLATION:
-        put(f"ConvFinalMs{SLUG[m]}", f"{final(m, ms):.2f}")
-        put(f"ConvFinalCost{SLUG[m]}", f"{final(m, cost):.2f}")
+    ms, cost = "makespan", "cost"
     for metric, tag in ((ms, "Ms"), (cost, "Cost")):
-        levels = [final(m, metric) for m in RL]
-        assert final(OURS, metric) < min(levels), metric
-        put(f"ConvFinal{tag}BaseMin", f"{min(levels):.2f}")
-        put(f"ConvFinal{tag}BaseMax", f"{max(levels):.2f}")
+        first = {m: curve("baseline", m, metric)[1][0] for m in [OURS] + RL}
+        assert first[OURS] > max(first[m] for m in RL), "weakest start"
+        put(f"ConvStart{tag}Ours", f"{first[OURS]:.2f}")
+        lv = {m: at_budget("baseline", m, metric) for m in [OURS] + RL}
+        assert lv[OURS] < min(lv[m] for m in RL), metric
+        put(f"ConvBase{tag}Ours", f"{lv[OURS]:.2f}")
+        put(f"ConvBase{tag}Min", f"{min(lv[m] for m in RL):.2f}")
+        put(f"ConvBase{tag}Max", f"{max(lv[m] for m in RL):.2f}")
+        end = curve("baseline", OURS, metric)
+        put(f"ConvEnd{tag}Ours", f"{end[1][-1]:.2f}")
+        put("ConvEndBudget", f"{end[0][-1]:.1f}")
+        assert end[1][-1] < lv[OURS], "HCMAGRL keeps improving after the baseline budget"
+        # D-DRL and SAC start closest to where they end
+        move = {m: abs(first[m] - lv[m]) for m in RL}
+        assert max(move["D-DRL"], move["SAC"]) < min(move["DDQN"], move["EDQN"]), "move least"
+        av = {m: at_budget("ablation", m, metric) for m in [OURS] + ABLATION}
+        for m in [OURS] + ABLATION:
+            put(f"ConvAbl{tag}{SLUG[m]}", f"{av[m]:.2f}")
+    assert at_budget("baseline", "SAC", cost) == max(at_budget("baseline", m, cost) for m in RL)
+    av_ms = {m: at_budget("ablation", m, ms) for m in [OURS] + ABLATION}
+    av_cost = {m: at_budget("ablation", m, cost) for m in [OURS] + ABLATION}
+    assert av_ms["w/o Hierarchy"] == max(av_ms.values()), "flat variant has the longest makespan"
+    assert av_ms[OURS] == min(av_ms.values()), "HCMAGRL has the shortest makespan"
+    assert av_cost["w/o Heterogeneity"] == max(av_cost.values()), "homogeneous graph costs most"
+    assert abs(av_cost["w/o Hierarchy"] - av_cost[OURS]) < 0.02, "flat variant costs about as much"
 
-    below = np.ones(len(curve(OURS, ms)), dtype=bool)
+    x, _ = curve("baseline", OURS, ms)
+    inside = x <= 1.0 + 1e-9
+    below = np.ones(inside.sum(), dtype=bool)
     for metric in (ms, cost):
-        rivals = np.min([curve(m, metric, "median_smooth") for m in RL], axis=0)
-        below &= curve(OURS, metric, "median_smooth") < rivals
+        xo, yo = curve("baseline", OURS, metric, "median_smooth")
+        yo = yo[xo <= 1.0 + 1e-9]
+        rivals = []
+        for m in RL:
+            xm, ym = curve("baseline", m, metric, "median_smooth")
+            rivals.append(np.interp(np.log(xo[xo <= 1.0 + 1e-9]), np.log(xm), ym))
+        below &= yo < np.min(rivals, axis=0)
     off = np.flatnonzero(~below)
-    assert off.size < len(below) and (off.size == 0 or off[-1] < len(below) - FINAL_EPISODES)
-    put("ConvCrossEp", str(1 if off.size == 0 else int(off[-1]) + 2))
+    assert off.size < len(below) and below[-1]
+    cross = x[inside][0 if off.size == 0 else off[-1] + 1]
+    assert cross < 0.5
+    put("ConvCrossBudget", f"{100 * cross:.0f}\\%")
 
-    put("ConvSettleMsOurs", str(settled(OURS, ms)))
-    put("ConvSettleCostOurs", str(settled(OURS, cost)))
-    # DDQN and EDQN are quoted together, so the later of the two
-    put("ConvSettleMsDQN", str(max(settled(m, ms) for m in ("DDQN", "EDQN"))))
-    put("ConvSettleDDRL", str(max(settled("D-DRL", ms), settled("D-DRL", cost))))
-
-    reduction = 1.0 - final(OURS, steps) / curve(OURS, steps)[0]
-    put("ConvStepsReductionOurs", f"{100 * reduction:.0f}\\%")
-    put("ConvSettleStepsOurs", str(settled(OURS, steps)))
-
-    # The orderings that Section 6.2 and Section 6.8 state in words.
-    dqn = ("DDQN", "EDQN")
-    move = {(m, x): abs(curve(m, x)[0] - final(m, x)) for m in RL for x in (ms, cost)}
-    for x in (ms, cost):
-        assert curve(OURS, x)[0] > max(curve(m, x)[0] for m in RL), "weakest start"
-        assert max(move["D-DRL", x], move["SAC", x]) < min(move[m, x] for m in dqn), "move least"
-    assert settled(OURS, ms) < min(settled(m, ms) for m in dqn), "makespan settles first"
-    assert min(settled(m, cost) for m in dqn) <= settled(OURS, cost) \
-        <= max(settled(m, cost) for m in dqn), "cost settles about as late as DQN"
-    assert final("SAC", cost) == max(final(m, cost) for m in [OURS] + ABLATION + RL)
-    assert final("w/o Hierarchy", ms) == max(final(m, ms) for m in ABLATION)
-    assert final("w/o Hierarchy", cost) < final(OURS, cost), "flat variant tradeoff"
-    assert final("w/o Heterogeneity", cost) == max(final(m, cost) for m in ABLATION)
-    assert all(final("w/o EdgeAttn", x) > final(OURS, x) for x in (ms, cost))
-    assert all(abs(final("w/o Graph", x) - final(OURS, x)) < 0.02 for x in (ms, cost))
-    start, last = curve(OURS, steps)[0], final(OURS, steps)
-    assert start - (1 + SETTLE_TOL) * last > 0.5 * (start - last), "most of the cut early"
+    # decision epochs per episode, Section 6.8 (per-episode logs)
+    b = conv[conv.weight == "balanced"]
+    st = b[(b.method == OURS) & (b.metric == "steps_mean")].sort_values("episode")
+    raw, smooth = st["median"].to_numpy(), st.median_smooth.to_numpy()
+    last = raw[-FINAL_EPISODES:].mean()
+    off = np.flatnonzero(np.abs(smooth / last - 1.0) > SETTLE_TOL)
+    put("ConvStepsReductionOurs", f"{100 * (1.0 - last / raw[0]):.0f}\\%")
+    put("ConvSettleStepsOurs", str(1 if off.size == 0 else int(off[-1]) + 2))
+    assert raw[0] - (1 + SETTLE_TOL) * last > 0.5 * (raw[0] - last), "most of the cut early"
 
 
 def model_check_macros(chk: pd.DataFrame, ident: pd.DataFrame) -> None:
@@ -536,7 +816,8 @@ def main() -> None:
     inst = pd.read_csv(DATA / "instances.csv")
     cells = pd.read_csv(DATA / "eval_cells.csv")
     pair = pd.read_csv(DATA / "stats_pairwise.csv")
-    summ = pd.read_csv(DATA / "stats_summary.csv")
+    bud = pd.read_csv(DATA / "budget_aligned.csv")
+    curves = pd.read_csv(DATA / "budget_curves.csv")
     ind = pd.read_csv(DATA / "indicators.csv")
     win = pd.read_csv(DATA / "indicator_winrate.csv")
     bm = pd.read_csv(DATA / "benchmark_rmssp.csv")
@@ -548,13 +829,14 @@ def main() -> None:
 
     table_instances(inst)
     table_main(cells, pair)
-    table_stats(pair, summ)
-    table_ranks(summ)
+    tradeoff_macros(cells)
+    gap_macros(pair)
+    budget_tables(bud)
     table_indicators(ind, win)
     table_benchmark(bm)
     table_runtime(rt)
     pareto_macros(pts)
-    convergence_macros(conv)
+    convergence_macros(conv, curves)
     model_check_macros(chk, ident)
 
     lines = [HEADER]
