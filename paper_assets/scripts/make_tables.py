@@ -10,8 +10,9 @@ Usage:  python3 scripts/make_tables.py
 """
 from __future__ import annotations
 
-import re
+import math
 import os
+import re
 from pathlib import Path
 
 import numpy as np
@@ -65,6 +66,20 @@ macros: dict[str, str] = {}
 
 def put(name: str, value: str) -> None:
     macros[name] = value
+
+
+def thousands(n: int) -> str:
+    """24300 -> 24\\,300, as the paper sets numbers of five digits or more."""
+    return f"{n:,}".replace(",", "\\,") if n >= 10_000 else str(n)
+
+
+def sci(x: float) -> str:
+    """4.97e-14 -> $5\\times10^{-14}$."""
+    exp = math.floor(math.log10(x))
+    mant = round(x / 10 ** exp)
+    if mant == 10:
+        mant, exp = 1, exp + 1
+    return f"${mant}\\times10^{{{exp}}}$"
 
 
 def stars(p: float) -> str:
@@ -486,6 +501,33 @@ def convergence_macros(conv: pd.DataFrame) -> None:
     assert start - (1 + SETTLE_TOL) * last > 0.5 * (start - last), "most of the cut early"
 
 
+def model_check_macros(chk: pd.DataFrame, ident: pd.DataFrame) -> None:
+    """The model of Section 3.4 and the proposition of Section 4.4 checked on
+    the recorded schedules and returns (scripts/verify_model_accounting.py)."""
+    main = chk[chk.study == "main"]
+    case = chk[chk.study == "case formal"]
+    assert len(main) == 135 and main.violations.eq(0).all(), "a main-study schedule violates the model"
+    assert case.violations.eq(0).all(), "a schedule of the case violates the model"
+    assert (main.over_bound <= 0).all() and (case.over_bound <= 0).all(), \
+        "a schedule needs more intervals than the cell can process jobs"
+    assert ((main.makespan - main.makespan_recorded).abs() <= 1e-6).all()
+    assert ((main.cost - main.cost_recorded).abs() <= 1e-6).all()
+    put("ModelCheckSchedules", str(len(main)))
+    put("ModelCheckOperations", thousands(int(main.n_operations.sum())))
+    put("ModelCheckChanges", thousands(int(main.n_changes.sum())))
+    put("ModelCheckEmptyIntervals", str(int((main.n_empty_intervals > 0).sum())))
+    put("ModelCheckFirstMountShare", f"{100 * (main.cost_first_mounts / main.cost).median():.0f}\\%")
+    ours = ident[ident.method == OURS].iloc[0]
+    assert ours.max_residual_mixed < 1e-9 and ident.max_residual_single.max() < 1e-9
+    assert ident.max_residual_mixed.max() < 1e-9 and ident.unfinished.eq(0).all()
+    put("IdentityTrajectoriesOurs", thousands(int(ours.trajectories)))
+    put("IdentityTrajectoriesAll", thousands(int(ident.trajectories.sum())))
+    put("IdentityRunsAll", thousands(int(ident.runs.sum())))
+    put("IdentityResidualOurs", sci(float(ours.max_residual_mixed)))
+    put("IdentityResidualBound",
+        f"$10^{{{math.ceil(math.log10(float(ident.max_residual_mixed.max())))}}}$")
+
+
 # --------------------------------------------------------------------------
 def main() -> None:
     TABLES.mkdir(exist_ok=True)
@@ -501,6 +543,8 @@ def main() -> None:
     rt = pd.read_csv(DATA / "runtime.csv")
     pts = pd.read_csv(DATA / "pareto_points.csv")
     conv = pd.read_csv(DATA / "convergence.csv")
+    chk = pd.read_csv(DATA / "model_check.csv")
+    ident = pd.read_csv(DATA / "return_identity.csv")
 
     table_instances(inst)
     table_main(cells, pair)
@@ -511,6 +555,7 @@ def main() -> None:
     table_runtime(rt)
     pareto_macros(pts)
     convergence_macros(conv)
+    model_check_macros(chk, ident)
 
     lines = [HEADER]
     for name in sorted(macros):
