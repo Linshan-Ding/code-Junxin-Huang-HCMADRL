@@ -212,14 +212,16 @@ for k in ("competing_interests", "data_availability", "ai_use", "ethics"):
     if d.get(k):
         decl.append(esc(d[k]))
 entries = bib_entries(cl.get("fit_citekeys") or [])
+# an empty significance leaves the fit paragraph to end on fit_close
+close = " ".join(t for t in (esc(cl["fit_close"]), esc(cl.get("significance") or "")) if t)
 if entries:
     fit_paragraph = (f"\\journalname{{{journal}}} has recently published work on {esc(cl['fit_topic'])} "
                      f"({'; '.join(harvard_inline(e) for e in entries)}). % style-exempt: Harvard citation list\n"
-                     f"{esc(cl['fit_gap'])} {esc(cl['fit_close'])} {esc(cl['significance'])}")
+                     f"{esc(cl['fit_gap'])} {close}")
 elif cl.get("fit_statement"):
     print("[WARN] cover_letter.fit_citekeys is empty: the fit paragraph opens with fit_statement and cites "
           "nothing; the skill prefers 3-5 recent papers of the target journal")
-    fit_paragraph = f"{esc(cl['fit_statement'])} {esc(cl['fit_close'])} {esc(cl['significance'])}"
+    fit_paragraph = f"{esc(cl['fit_statement'])} {close}"
 else:
     sys.exit("[FAIL] cover_letter needs fit_citekeys (3-5 recent papers of the target journal) or a fit_statement")
 reviewers = ""

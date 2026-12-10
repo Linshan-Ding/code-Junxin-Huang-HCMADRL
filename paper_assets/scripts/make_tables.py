@@ -518,12 +518,33 @@ HCMAGRL versus & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ & Bet
     tr = bud[(bud.alignment == "training") & (bud.window == 36)].set_index(
         ["method", "instance_id", "alpha_t"]).F
     cal = (100.0 * (tr / ev.loc[tr.index] - 1.0)).groupby(level=0).median()
-    others = cal.drop(OURS)
-    put("CalibOurs", f"{cal[OURS]:.1f}\\%")
-    put("CalibOtherMin", f"${others.min():.1f}\\%$")
-    put("CalibOtherMax", f"{others.max():.1f}\\%")
+
+    def pct(x: float) -> str:
+        return f"${x:.1f}\\%$" if x < 0 else f"{x:.1f}\\%"
+
+    put("CalibOurs", pct(cal[OURS]))
+    put("CalibBaseMin", pct(cal[RL].min()))
+    put("CalibBaseMax", pct(cal[RL].max()))
+    put("CalibAblMin", pct(cal[ABLATION].min()))
+    put("CalibAblMax", pct(cal[ABLATION].max()))
     smallest_gap = min(abs(x["delta"]) for x in res["Eval", "baseline"]["methods"].values())
     assert cal.abs().max() < smallest_gap / 2, "calibration error comparable with the gaps"
+    # Within the ablation family the calibration is not small (Section 6.1). Read on
+    # the training values instead of the evaluation at 500 episodes, every comparison
+    # keeps its direction, but the median gap moves by as much as the gaps themselves.
+    abl_gaps = [abs(x["delta"]) for x in res["Budget", "ablation"]["methods"].values()]
+    assert max(abs(cal[m] - cal[OURS]) for m in ABLATION) > min(abl_gaps)
+    shift = {}
+    for fam, members, _ in FAMILIES:
+        trained = family_test(bud, "training", 36, fam)["methods"]
+        for m in members:
+            e, t = res["Eval", fam]["methods"][m], trained[m]
+            assert np.sign(e["delta"]) == np.sign(t["delta"]), m
+            assert (e["better"] > 27 / 2) == (t["better"] > 27 / 2), m
+            shift[m] = abs(t["delta"] - e["delta"])
+    shift_abl = max(shift[m] for m in ABLATION)
+    assert min(abl_gaps) <= shift_abl <= max(abl_gaps), (shift_abl, abl_gaps)
+    put("ShiftAblMax", f"{shift_abl:.1f}")
 
     # ---- the instances on which the evaluation is already matched in trajectories
     four = sorted(f[(f.family == "ablation") & (f.workers == 4)].instance_id.unique())
@@ -537,6 +558,10 @@ HCMAGRL versus & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ & Bet
     put("MatchedBetterMin", str(min(better)))
     put("MatchedBetterMax", str(max(better)))
     assert all(b > len(four) / 2 for b in better)
+    # evaluated values at matched trajectories favor the typed graph most (Section 6.4)
+    het = better[ABLATION.index("w/o Heterogeneity")]
+    assert het == max(better), better
+    put("MatchedBetterNoHet", str(het))
 
 
 def table_indicators(ind: pd.DataFrame, win: pd.DataFrame) -> None:
@@ -695,6 +720,17 @@ def pareto_macros(pts: pd.DataFrame) -> None:
         put(f"FrontTotal{tag}", str(total))
         put(f"FrontLost{tag}", str(lost))
         put(f"FrontOurs{tag}", str(mine))
+
+    # The lower cost of the flat variant is a shift of its averages, not of its
+    # front (Section 6.5): its lowest evaluated cost undercuts that of the full
+    # model on a minority of the instances.
+    lo = pts.groupby(["instance_id", "method"]).cost.min().unstack()
+    below = int((lo["w/o Hierarchy"] < lo[OURS]).sum())
+    assert len(lo) == 27 and below < len(lo) / 2, below
+    put("FlatMinCostBelow", str(below))
+    # one of those instances is C20, which the caption of the ablation grid names
+    by_cid = pts.groupby(["cid", "method"]).cost.min().unstack()
+    assert by_cid.loc["C20", "w/o Hierarchy"] < by_cid.loc["C20", OURS]
 
 
 # --------------------------------------------------------------------------
