@@ -504,12 +504,22 @@ HCMAGRL versus & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ & Bet
         put(f"RankAll{tag}BaseMin", f"{min(ranks[m] for m in RL):.2f}")
         put(f"RankAll{tag}BaseMax", f"{max(ranks[m] for m in RL):.2f}")
 
-    # ---- when HCMAGRL reaches the family budgets
+    # ---- when the methods reach the family budgets, at equal weights as in
+    #      Figures 7 and 8, whose vertical lines plot_convergence.py draws from
+    #      the same rows
     f = bud[(bud.alignment == "family") & (bud.window == 36) & (bud.method == OURS)]
+    equal = bud[(bud.alignment == "family") & (bud.window == 36) & (bud.alpha_t == 0.5)]
+    ours = equal[equal.method == OURS]
     for fam, tag in (("baseline", "Base"), ("ablation", "Abl")):
         for workers, wtag in ((6, "Six"), (4, "Four")):
-            put(f"BudgetEpOurs{tag}{wtag}",
-                f"{f[(f.family == fam) & (f.workers == workers)].episode.median():.0f}")
+            ep = ours[(ours.family == fam) & (ours.workers == workers)].episode.median()
+            assert ep == round(ep), "a budget line of Figure 7 or 8 falls between two episodes"
+            put(f"BudgetEpOurs{tag}{wtag}", f"{ep:.0f}")
+    # the caption of Figure 8 says that with four workers this comes only at the end
+    assert ours[(ours.family == "ablation") & (ours.workers == 4)].episode.median() >= 490
+    base = equal[(equal.family == "baseline") & equal.method.isin(RL)].groupby("method").episode.median()
+    put("BudgetEpBaseMin", f"{base.min():.0f}")
+    put("BudgetEpBaseMax", f"{base.max():.0f}")
     put("TrajEpisodesSix", str(480 // 6))
     put("TrajEpisodesFour", str(480 // 4))
 
@@ -741,15 +751,28 @@ SETTLE_TOL = 0.05     # a curve has settled once it stays within 5% of its final
 def convergence_macros(conv: pd.DataFrame, curves: pd.DataFrame) -> None:
     """The numbers that the text quotes from the learning curves.
 
-    Equal weights only, as in the figures. Figures 7 and 8 plot the median over
-    the instances of value / reference of F against environment transitions
-    divided by the family budget (budget_curves.csv). The level of a curve at
-    the budget is its value at x = 1. HCMAGRL has crossed the baselines at the
-    first point after which its smoothed median stays below all of theirs on
-    both objectives. The decision epochs per episode of Section 6.8 still come
-    from the per-episode logs (convergence.csv). The text states these
-    orderings, so the script stops if a rerun overturns one of them.
+    Equal weights only, as in the figures. Figures 7 and 8 plot per training
+    episode the median over the instances of value / common reference
+    (convergence.csv). The final level of such a curve is the mean of that
+    median over the last FINAL_EPISODES episodes, and HCMAGRL has crossed the
+    baselines at the first episode after which its smoothed median stays below
+    all of theirs on both objectives. The figures of Appendix C plot the same
+    runs against environment transitions divided by the family budget
+    (budget_curves.csv). There the level of a curve at the budget is its value
+    at x = 1, and the crossing is read in the same way. The decision epochs
+    per episode of Section 6.8 come from convergence.csv as well. The text
+    states these orderings, so the script stops if a rerun overturns one of
+    them.
     """
+    b = conv[conv.weight == "balanced"]
+    ms_e, cost_e = "makespan_mean", "cost_mean"
+
+    def episodes(m, metric, col="median"):
+        return b[(b.method == m) & (b.metric == metric)].sort_values("episode")[col].to_numpy()
+
+    def final(m, metric):
+        return episodes(m, metric)[-FINAL_EPISODES:].mean()
+
     def curve(fam, m, metric, col="median"):
         d = curves[(curves.family == fam) & (curves.method == m) & (curves.metric == metric)]
         d = d.sort_values("x")
@@ -761,27 +784,52 @@ def convergence_macros(conv: pd.DataFrame, curves: pd.DataFrame) -> None:
         assert abs(np.log(x[i])) < 1e-9, f"{m} has no value at the budget"
         return y[i]
 
+    # ---- per training episode, Figures 7 and 8
+    for metric, tag in ((ms_e, "Ms"), (cost_e, "Cost")):
+        start = {m: episodes(m, metric)[0] for m in [OURS] + RL}
+        assert start[OURS] > max(start[m] for m in RL), "weakest start"
+        put(f"ConvStart{tag}Ours", f"{start[OURS]:.2f}")
+        fin = {m: final(m, metric) for m in [OURS] + RL}
+        assert fin[OURS] < min(fin[m] for m in RL), metric
+        put(f"ConvFinal{tag}Ours", f"{fin[OURS]:.2f}")
+        put(f"ConvFinal{tag}BaseMin", f"{min(fin[m] for m in RL):.2f}")
+        put(f"ConvFinal{tag}BaseMax", f"{max(fin[m] for m in RL):.2f}")
+        # D-DRL and SAC start closest to their final levels
+        move = {m: abs(start[m] - fin[m]) for m in RL}
+        assert max(move["D-DRL"], move["SAC"]) < min(move["DDQN"], move["EDQN"]), "move least"
+        var = [final(m, metric) for m in ABLATION]
+        put(f"ConvFinal{tag}AblMin", f"{min(var):.2f}")
+        put(f"ConvFinal{tag}AblMax", f"{max(var):.2f}")
+    assert final("SAC", cost_e) == max(final(m, cost_e) for m in RL), "SAC ends costliest"
+    # against the variants the full model ends with the shortest makespan, and
+    # its cost lies strictly inside the range of theirs, also as printed
+    ms_var = [final(m, ms_e) for m in ABLATION]
+    cost_var = [final(m, cost_e) for m in ABLATION]
+    assert f"{final(OURS, ms_e):.2f}" < f"{min(ms_var):.2f}", "shortest final makespan"
+    assert f"{min(cost_var):.2f}" < f"{final(OURS, cost_e):.2f}" < f"{max(cost_var):.2f}"
+
+    below = np.ones(len(episodes(OURS, ms_e)), dtype=bool)
+    for metric in (ms_e, cost_e):
+        rivals = np.min([episodes(m, metric, "median_smooth") for m in RL], axis=0)
+        below &= episodes(OURS, metric, "median_smooth") < rivals
+    off = np.flatnonzero(~below)
+    assert off.size < len(below) and (off.size == 0 or off[-1] < len(below) - FINAL_EPISODES)
+    put("ConvCrossEp", str(1 if off.size == 0 else int(off[-1]) + 2))
+
+    # ---- against environment transitions, Appendix C
     ms, cost = "makespan", "cost"
-    for metric, tag in ((ms, "Ms"), (cost, "Cost")):
-        first = {m: curve("baseline", m, metric)[1][0] for m in [OURS] + RL}
-        assert first[OURS] > max(first[m] for m in RL), "weakest start"
-        put(f"ConvStart{tag}Ours", f"{first[OURS]:.2f}")
+    for metric, tag, metric_e in ((ms, "Ms", ms_e), (cost, "Cost", cost_e)):
         lv = {m: at_budget("baseline", m, metric) for m in [OURS] + RL}
         assert lv[OURS] < min(lv[m] for m in RL), metric
         put(f"ConvBase{tag}Ours", f"{lv[OURS]:.2f}")
         put(f"ConvBase{tag}Min", f"{min(lv[m] for m in RL):.2f}")
         put(f"ConvBase{tag}Max", f"{max(lv[m] for m in RL):.2f}")
-        end = curve("baseline", OURS, metric)
-        put(f"ConvEnd{tag}Ours", f"{end[1][-1]:.2f}")
-        put("ConvEndBudget", f"{end[0][-1]:.1f}")
-        assert end[1][-1] < lv[OURS], "HCMAGRL keeps improving after the baseline budget"
-        # D-DRL and SAC start closest to where they end
-        move = {m: abs(first[m] - lv[m]) for m in RL}
-        assert max(move["D-DRL"], move["SAC"]) < min(move["DDQN"], move["EDQN"]), "move least"
+        # HCMAGRL keeps improving after the baseline budget, in both views
+        assert curve("baseline", OURS, metric)[1][-1] < lv[OURS]
+        assert final(OURS, metric_e) < lv[OURS]
         av = {m: at_budget("ablation", m, metric) for m in [OURS] + ABLATION}
         for m in [OURS] + ABLATION:
             put(f"ConvAbl{tag}{SLUG[m]}", f"{av[m]:.2f}")
-    assert at_budget("baseline", "SAC", cost) == max(at_budget("baseline", m, cost) for m in RL)
     av_ms = {m: at_budget("ablation", m, ms) for m in [OURS] + ABLATION}
     av_cost = {m: at_budget("ablation", m, cost) for m in [OURS] + ABLATION}
     assert av_ms["w/o Hierarchy"] == max(av_ms.values()), "flat variant has the longest makespan"

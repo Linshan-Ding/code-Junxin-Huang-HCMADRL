@@ -12,8 +12,10 @@ Source repository (override with $HCMAGRL_CODE):
     /home/user/code-Junxin-Huang-HCMADRL
 
 Outputs (all under figures/data/):
-    convergence.csv           learning curves on a common reference per instance:
-                              median and quartiles over instances, raw and smoothed
+    convergence.csv           learning curves per training episode: median and
+                              quartiles over instances, raw and smoothed, of makespan
+                              and cost over the common references of their instance
+                              and of decision epochs over the best final value
     convergence_reference.csv the reference of every instance and the method holding it
     eval_cells.csv            per (method, instance, weight) mean/std over 20 seeds
     pareto_points.csv         every evaluation, with the non-dominated ones flagged
@@ -102,15 +104,28 @@ def centred_ma(x: np.ndarray, half: int) -> np.ndarray:
     return out
 
 
-def build_convergence() -> None:
-    """Learning curves on a common reference per instance.
+def common_references(ev: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
+    """The pair of references that every comparison of F uses on an instance:
+    the best evaluated mean makespan at alpha_t = 1 and the best evaluated mean
+    cost at alpha_t = 0 of any of the nine methods (rows of eval_cells.csv)."""
+    ref_ms = ev[ev.alpha_t == 1.0].groupby("instance_id").makespan_mean.min()
+    ref_cost = ev[ev.alpha_t == 0.0].groupby("instance_id").cost_mean.min()
+    return ref_ms, ref_cost
 
-    Every run is divided by the best final value that any of the nine methods
-    reaches on its instance at that weight, the mean of its last FINAL_EPISODES
-    episodes. A common reference keeps the level a method starts from.
+
+def build_convergence() -> None:
+    """Learning curves per training episode.
+
+    Makespan and cost are divided by the common references of their instance
+    (common_references), the pair under which the paper compares F, so the
+    curves share one scale with the tables and keep the level each method
+    starts from. Decision epochs have no evaluated reference, so they are
+    divided by the best final value that any of the nine methods reaches on
+    the instance at that weight, the mean of its last FINAL_EPISODES episodes.
     Dividing a run by its own first episode, as an earlier version did, pins
     every curve to 1 at the start and hides that an untrained HCMAGRL starts
-    far above the baselines.
+    far above the baselines. It needs eval_cells.csv, so build_eval() runs
+    first.
 
     Per episode the CSV holds the median and the quartiles over the instances,
     unsmoothed, together with their centred moving averages. The figures and
@@ -121,6 +136,11 @@ def build_convergence() -> None:
     for the baselines. An episode is therefore not a unit of equal experience,
     which build_budget() addresses.
     """
+    ev = pd.read_csv(OUT / "eval_cells.csv")
+    common, holders = dict(zip(("makespan_mean", "cost_mean"), common_references(ev))), {}
+    for col, alpha in (("makespan_mean", 1.0), ("cost_mean", 0.0)):
+        d = ev[ev.alpha_t == alpha]
+        holders[col] = d.loc[d.groupby("instance_id")[col].idxmin()].set_index("instance_id").method
     rows, refs = [], []
     for weight, wdir in (("balanced", "wt0.5_wc0.5"), ("makespan", "wt1_wc0")):
         logs = {}
@@ -133,14 +153,16 @@ def build_convergence() -> None:
         if not insts:
             continue
         for col in ("makespan_mean", "cost_mean", "steps_mean"):
-            final = {(m, i): logs[m, i][col].iloc[-FINAL_EPISODES:].mean()
-                     for m in METHODS.values() for i in insts}
-            best = {}
+            if col in common:
+                best, who, basis = common[col], holders[col], "evaluation"
+            else:
+                final = {(m, i): logs[m, i][col].iloc[-FINAL_EPISODES:].mean()
+                         for m in METHODS.values() for i in insts}
+                who = {i: min(METHODS.values(), key=lambda m: final[m, i]) for i in insts}
+                best, basis = {i: final[who[i], i] for i in insts}, "final training value"
             for i in insts:
-                holder = min(METHODS.values(), key=lambda m: final[m, i])
-                best[i] = final[holder, i]
                 refs.append({"weight": weight, "metric": col, "instance_id": i,
-                             "reference": best[i], "method": holder})
+                             "reference": best[i], "method": who[i], "basis": basis})
             for m in METHODS.values():
                 arr = np.vstack([logs[m, i][col].to_numpy(dtype=float) / best[i] for i in insts])
                 med = np.median(arr, axis=0)
@@ -442,8 +464,7 @@ def build_budget() -> None:
     alpha_t = 0 of any method.
     """
     ev = pd.read_csv(OUT / "eval_cells.csv")
-    ref_ms = ev[ev.alpha_t == 1.0].groupby("instance_id").makespan_mean.min()
-    ref_cost = ev[ev.alpha_t == 0.0].groupby("instance_id").cost_mean.min()
+    ref_ms, ref_cost = common_references(ev)
 
     rows = [{"alignment": "evaluation", "family": "all", "window": 0, "method": r.method,
              "instance_id": r.instance_id, "alpha_t": r.alpha_t, "workers": np.nan,
@@ -533,8 +554,8 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     print(f"source: {CODE}\ntarget: {OUT}\n")
     build_instances()
-    build_convergence()
     cells = build_eval()
+    build_convergence()
     build_pareto()
     build_stats(cells)
     build_indicators()
