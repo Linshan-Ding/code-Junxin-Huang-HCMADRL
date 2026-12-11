@@ -1,0 +1,93 @@
+% Figure 1 of the paper: architecture of the reconfigurable manufacturing system
+% and the place of HCMAGRL in it. Route B of the opt-paper-scifig skill (style
+% contract v2 plus icon mode), drawn in three passes and checked by figcheck
+% after each one:
+%   v1 topology    nodes on the grid and the main flows only
+%   v2 information edge labels, the worker lane, the cell bus, offline
+%                  training, group frames and their tabs
+%   v3 expression  icons, line colours by stream, spacing
+% Compile from figures/src/ (pdflatex fig-architecture.tex), then run
+%   python ../figcheck.py fig-architecture.pdf
+% which must report 0 FAIL and 0 note. scripts/make_schematics.py does both and
+% copies the PDF to the paper's figures/ folder.
+\documentclass[border=2pt]{standalone}
+\input{../scifig-preamble-v2}
+\input{../scifig-icons}
+\newcommand{\tfn}[1]{\widetilde{#1}}   % as in the paper's main.tex
+\newcommand{\gm}{\mathrm{gm}}
+\begin{document}
+\begin{tikzpicture}[
+    lbl/.append style={align=center},
+    % v3: one line colour per stream
+    wtime/.style={main, draw=oiorange},                   % reconfiguration times logged by workers
+    phys/.style={main, draw=oigray},                      % material and manual work on the shop floor
+    icon/.style={font=\large},                            % icons of the information and decision layers
+    shopicon/.style={font=\LARGE}]                        % icons of the shop floor, drawn larger
+% ---------------------------------------------------------------- v1 grid and nodes
+% three columns (left: worker time acquisition, centre: decision layer, right:
+% shop information system), four rows, and the shop floor band below them
+\def\xL{15mm}\def\xC{81.5mm}\def\xR{148mm}\def\xT{116mm}
+\def\yA{0mm}\def\yB{-22mm}\def\yC{-44mm}\def\yD{-66mm}\def\yS{-100mm}
+\def\yBus{-85mm}\def\yLane{-115mm}
+% left column, read bottom up
+\node[keyblock] (est)  at (\xL,\yA) {{\large\icFuzzy}\\[0.5pt]Fuzzy estimator\\$\tfn{t}=(\ell,m,u)$};
+\node[block]    (rec)  at (\xL,\yB) {{\large\icRecords}\\[0.5pt]Reconfiguration\\records};
+\node[block]    (term) at (\xL,\yC) {{\large\icTerminal}\\[0.5pt]Cell terminal};
+% centre column, read top down
+\node[keyblock, wide] (graph) at (\xC,\yA) {{\large\icGraph}\\[0.5pt]Heterogeneous\\state graph};
+\node[keyblock, wide] (enc)   at (\xC,\yB) {{\large\icEncoder}\\[0.5pt]Edge-conditioned\\encoder};
+\node[keyblock, wide] (up)    at (\xC,\yC) {{\large\icUpper}\\[0.5pt]Upper agent\\reconfigures a cell};
+\node[keyblock, wide] (low)   at (\xC,\yD) {{\large\icLower}\\[0.5pt]Lower agent\\dispatches an operation};
+\node[block, narrow]  (trn)   at (\xT,\yB) {{\large\icTrain}\\[0.5pt]Offline\\training};
+% right column, read bottom up
+\node[block] (mes) at (\xR,\yA) {{\large\icMES}\\[0.5pt]Manufacturing\\execution system};
+\node[block] (ctl) at (\xR,\yD) {{\large\icController}\\[0.5pt]Cell\\controllers};
+% shop floor
+\node[block] (wrk) at (\xL,\yS)   {{\LARGE\icWorker}\\[1.5pt]Workers};
+\node[block] (mag) at (50mm,\yS)  {{\LARGE\icModule}\\[1.5pt]Module\\magazine};
+\node[block] (buf) at (80mm,\yS)  {{\LARGE\icBuffer}\\[1.5pt]Operation\\buffers};
+\node[block, narrow] (m1) at (108mm,\yS) {{\LARGE\icCell}\\[1.5pt]Cell $m_1$};
+\node[block, narrow] (m2) at (128mm,\yS) {{\LARGE\icCell}\\[1.5pt]Cell $m_2$};
+\node[block, narrow] (m3) at (\xR,\yS)   {{\LARGE\icCell}\\[1.5pt]Cell $m_3$};
+% ---------------------------------------------------------------- v1 main flows, v2 labels
+% worker time stream: what a worker logs at the terminal reaches the state graph
+\draw[wtime] (term) -- node[lbl, right=1pt] {logged\\durations} (rec);
+\draw[wtime] (rec) -- node[lbl, right=1pt] {durations\\per module} (est);
+\draw[wtime] (est) -- node[lbl, below=1pt, pos=0.6] {$\gm(\tfn{t})$, $\mathrm{sp}(\tfn{t})$} (graph);
+% decision layer: one epoch, upper agent first, lower agent second
+\draw[main] (graph) -- node[lbl, right=1pt] {$\mathcal{G}(\tau_k)$} (enc);
+\draw[main] (enc) -- node[lbl, right=1pt] {embeddings} (up);
+\draw[main] (up) -- node[lbl, right=1pt] {restricted\\candidates} (low);
+% decisions leave the layer to the side that executes them
+\draw[main] (up) -- node[lbl, above=1pt, pos=0.4] {reconfiguration\\order $(m,\alpha)$} (term);
+\draw[main] (low) -- node[lbl, above=1pt, pos=0.4] {dispatch $(m',o)$} (ctl);
+% shop status stream
+\draw[main] (ctl) -- node[lbl, right=1pt] {completion\\events} (mes);
+\draw[main] (mes) -- node[lbl, below=1pt, pos=0.4] {cell states and\\buffer levels} (graph);
+% ---------------------------------------------------------------- v2 lanes, bus, training, shop floor links
+\draw[feedback] (trn) -- node[lbl, above=1pt] {trained $\theta$} (enc);
+\draw[wtime, {Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}] (term) -- node[lbl, right=1pt] {order shown,\\times logged} (wrk);
+\draw[phys] (mag) -- node[lbl] {modules} (wrk);
+\draw[phys] (buf) -- (m1);
+\draw[phys] (wrk.south) -- (\xL,\yLane) -- node[lbl] {mount and dismount modules} (128mm,\yLane) -- (m2.south);
+\draw[line width=0.9pt] (ctl.south) -- (\xR,\yBus) -- (108mm,\yBus);
+\foreach \c in {m1,m2,m3} \draw[main] (\c.north |- 0,\yBus) -- (\c.north);
+% ---------------------------------------------------------------- v3 legend of the line colours
+\def\yLa{-79.5mm}\def\yLb{-85mm}
+\draw[wtime]    (36mm,\yLa) -- ++(7mm,0) node[right=1pt, font=\scriptsize] {reconfiguration times};
+\draw[main]     (76mm,\yLa) -- ++(7mm,0) node[right=1pt, font=\scriptsize] {states and decisions};
+\draw[phys]     (36mm,\yLb) -- ++(7mm,0) node[right=1pt, font=\scriptsize] {material and manual work};
+\draw[feedback] (76mm,\yLb) -- ++(7mm,0) node[right=1pt, font=\scriptsize] {offline training};
+% ---------------------------------------------------------------- v2 groups and tabs
+\begin{scope}[on background layer]
+  \node[group, fit={(est)(rec)(term)(38mm,\yA)}] (gL) {};
+  \node[group, fit=(graph)(enc)(up)(low)(trn)] (gC) {};
+  \node[group, fit=(mes)(ctl)] (gR) {};
+  \node[group, fit={(wrk)(m3)(\xL,\yLane)}] (gS) {};
+\end{scope}
+\node[grouptab] at ([xshift=2mm]gL.north west) {Worker time acquisition};
+\node[grouptab] at ([xshift=2mm]gC.north west) {Decision layer (HCMAGRL)};
+\node[grouptab] at ([xshift=2mm]gR.north west) {Shop information system};
+\node[grouptab, anchor=east] at ([xshift=-2mm]gS.south east) {Shop floor};
+\end{tikzpicture}
+\end{document}

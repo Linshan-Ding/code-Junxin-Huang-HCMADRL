@@ -108,10 +108,10 @@ for opts, target in included:
 # ---- 6: scaling keys ------------------------------------------------------
 # Every data figure is generated at its final printed width, so a scaling key
 # would mean its labels no longer print at the size they were designed for.
-# The TikZ schematics are the documented exception: they are drawn at natural
-# size, re-exported from Overleaf, and scaled to the text width in the body.
+# The four schematics exported from Visio are the documented exception and are
+# scaled to the text width in the body. The architecture figure is compiled
+# from TikZ at its printed width (scripts/make_schematics.py) and is not exempt.
 SCALED_OK = {
-    "figures/fig-system.pdf",
     "figures/fig-framework.pdf",
     "figures/fig-graph-state.pdf",
     "figures/fig-action-mask.pdf",
