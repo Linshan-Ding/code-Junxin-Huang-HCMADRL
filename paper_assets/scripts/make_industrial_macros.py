@@ -30,7 +30,7 @@ existing = target.read_text(encoding="utf-8")
 if r"\IndustrialResultsReadytrue" not in existing:
     sys.exit("[FAIL] the macros file is not marked ready: export the formal results first")
 macros = derive(summary_from_tables(results, runtime))
-# the abstract, Section 6.9 and the conclusion place the makespan of the policy
+# the abstract, Section 5.9 and the conclusion place the makespan of the policy
 # above that of the two-stage construction
 assert macros["IndustrialGapMsTwoStageSigned"].startswith("$+"), macros["IndustrialGapMsTwoStageSigned"]
 target.write_text(render(fit_from_macros(existing), macros), encoding="utf-8")

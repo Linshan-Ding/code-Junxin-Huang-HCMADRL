@@ -87,7 +87,7 @@ PyCharm 可直接右键上述脚本运行，参数留空，解释器使用本机
                 └── figures/src/plot_*.py  → 论文仓库 figures/*.pdf
                                           → 本目录 figures/_proofs/*.png
 
-figures/src/fig-architecture.tex + figures/scifig-preamble-v2.tex + figures/scifig-icons.tex
+figures/src/fig-architecture.tex + figures/scifig-preamble-v2.tex + figures/scifig-pictograms.tex
     └── scripts/make_schematics.py → pdflatex → figures/figcheck.py
           ├── 论文仓库 figures/fig-architecture.pdf
           └── 本目录 figures/_proofs/fig-architecture{,.check}.png
@@ -107,7 +107,7 @@ figures/src/fig-architecture.tex + figures/scifig-preamble-v2.tex + figures/scif
 | [scripts/recover_industrial_plots.py](scripts/recover_industrial_plots.py) | 论文仓库指定历史版本中审计导出的 `fig_industrial_performance.pdf` 与 `fig_industrial_gantt.pdf` | 写入本目录 `figures/data/industrial/plotted.json`；核对不通过时不写出 |
 | [scripts/make_submission.py](scripts/make_submission.py) | 论文仓库 `submission.yaml`（作者信息唯一来源）、`main.tex` 的标题、`cas-refs.bib`、本目录 `templates/*.tpl.tex` | 覆盖论文仓库 `submission/{Title_Page,Cover_Letter}.{tex,pdf}` 与 `frontmatter-authors.tex`（`main.tex` 输入的作者块；`anonymous: true` 时为空）；`declarations.title_page_sentence: false` 时投稿信省去“另附标题页”一句，匿名投稿始终保留；投稿信正文两段，第一段依次写研究问题（`problem`）、本刊近作及其缺口（`fit_topic`、`fit_citekeys`、`fit_gap`）和本文在问题与方法上的不同（`idea`），第二段只写与哪些方法对比并胜出（`result`），`fit_close` 与 `significance` 留空时省略 |
 | `figures/src/plot_*.py` | 本目录的聚合 CSV；部分示例数值直接定义在绘图脚本中 | 覆盖论文仓库同名 PDF，以及本目录 `figures/_proofs/` 中的 PNG |
-| [scripts/make_schematics.py](scripts/make_schematics.py) | `figures/src/fig-architecture.tex`、`figures/scifig-preamble-v2.tex`、`figures/scifig-icons.tex` | 在临时目录编译（固定 `SOURCE_DATE_EPOCH`、去掉 PDF 尾部 ID，源码不变则 PDF 逐字节相同），`figures/figcheck.py` 零 FAIL 零 note 且宽度不超过版心 164.6 mm 才放行；覆盖论文仓库 `figures/fig-architecture.pdf`，目检稿写入本目录 `figures/_proofs/` |
+| [scripts/make_schematics.py](scripts/make_schematics.py) | `figures/src/fig-architecture.tex`、`figures/scifig-preamble-v2.tex`、`figures/scifig-pictograms.tex` | 在临时目录编译（固定 `SOURCE_DATE_EPOCH`、去掉 PDF 尾部 ID，源码不变则 PDF 逐字节相同），`figures/figcheck.py` 零 FAIL 零 note 且宽度不超过版心 164.6 mm 才放行；覆盖论文仓库 `figures/fig-architecture.pdf`，目检稿写入本目录 `figures/_proofs/` |
 | [scripts/check.py](scripts/check.py) | 论文源码、图文件、参考文献、最新 `main.log`，以及 `submission.yaml` 与生成的投稿件 | 打印 15 项检查结果（一致性、投稿硬性限制、双盲匿名、投稿包一致性），不修改稿件 |
 
 输入数据主要包括：
@@ -128,7 +128,7 @@ figures/src/fig-architecture.tex + figures/scifig-preamble-v2.tex + figures/scif
 
 Python 数据工具需要 `numpy`、`pandas`、`scipy`、`openpyxl`、`matplotlib`、`seaborn`。论文数据图不依赖 PyTorch、Visdom 或 CPLEX。`check.py` 只使用 Python 标准库（投稿包一致性项另需 `pyyaml`，缺失时跳过并提示）；`make_submission.py` 需要 `pyyaml` 与 `pdflatex`。
 
-示意图需要 `pdflatex` 及 `standalone`、TikZ、pgfplots、AMS 数学包、`newtx` 与 `fontawesome5`（TeX Live 自带），`figcheck.py` 另需 PyMuPDF；论文编译需要 `latexmk` 和论文源码使用的 LaTeX 包。数据图本身不要求先安装 LaTeX。字体设置见 [figures/scifig_style.py](figures/scifig_style.py) 和各绘图脚本。
+示意图需要 `pdflatex` 及 `standalone`、TikZ、pgfplots、AMS 数学包与 `newtx`（TeX Live 自带），`figcheck.py` 另需 PyMuPDF；论文编译需要 `latexmk` 和论文源码使用的 LaTeX 包。数据图本身不要求先安装 LaTeX。字体设置见 [figures/scifig_style.py](figures/scifig_style.py) 和各绘图脚本。
 
 ### 路径变量的实际含义
 
@@ -198,7 +198,7 @@ PDF 写入 `$env:HCMAGRL_PAPER\figures`，PNG 目检稿写入本目录 `figures/
 if ($LASTEXITCODE -ne 0) { throw '示意图编译或 figcheck 未通过，见 figures/_proofs/*.check.png。' }
 ```
 
-论文中由本目录 TikZ 源码生成的示意图只有图 4 系统架构图（`fig-architecture`）和图 15 工业产线图（`fig_industrial_system`，由 `make_industrial_figures.py` 编译）。图 2、3、5、6（`fig-graph-state`、`fig-action-mask`、`fig-framework`、`fig-attention`）是 Visio 导出的 PDF，直接存放在论文仓库；`figures/src/` 下同名的 `.tex` 是早期 TikZ 草稿，论文不使用，不要编译后复制过去，否则会覆盖 Visio 导出图。
+论文中由本目录 TikZ 源码生成的示意图只有图 2 系统架构图（`fig-architecture`）和图 15 工业产线图（`fig_industrial_system`，由 `make_industrial_figures.py` 编译）。图 3、4、5、6（`fig-graph-state`、`fig-action-mask`、`fig-framework`、`fig-attention`）是 Visio 导出的 PDF，直接存放在论文仓库；`figures/src/` 下同名的 `.tex` 是早期 TikZ 草稿，论文不使用，不要编译后复制过去，否则会覆盖 Visio 导出图。
 
 ### 编译论文并检查
 
@@ -244,9 +244,17 @@ python3 scripts/check.py --paper "$HCMAGRL_PAPER" --venue jms
 
 ## 图表风格与命名
 
-[figures/scifig_style.py](figures/scifig_style.py) 为常规数据图设置颜色、线型、标记、字号和印刷尺寸；`save()` 统一输出论文 PDF 与本地 PNG。图 4 系统架构图按 opt-paper-scifig 技能的路线 B 绘制：风格契约 v2 [figures/scifig-preamble-v2.tex](figures/scifig-preamble-v2.tex)（newtx 字体、Okabe–Ito 配色、节点与线宽层级）加图标模式 [figures/scifig-icons.tex](figures/scifig-icons.tex)（每类实体一个 Font Awesome 5 Free 图标，图标 CC BY 4.0，字体 SIL OFL 1.1），按拓扑、信息、表达三版逐版编译，每版用 [figures/figcheck.py](figures/figcheck.py)（技能 `tikz-templates.md` 第 5 节原样复制）检查，要求零 FAIL 零 note。橙色线是工人记录的重构时间，黑色线是车间状态与决策，灰色线是物料与人工作业，虚线是离线训练；橙色高亮框对应引言的三条贡献。图 15 与 `figures/src/` 下的早期 TikZ 草稿沿用旧的 [figures/scifig-preamble.tex](figures/scifig-preamble.tex)，其样式名与 v2 冲突，两份前导文件因此分开存放。
+[figur[figures/scifig_style.py](figures/scifig_style.py) 为常规数据图设置颜色、线型、标记、字号和印刷尺寸；`save()` 统一输出论文 PDF 与本地 PNG。
 
-训练曲线统一使用实线，以稀疏标记区分方法。图 7、图 8（`fig_convergence_rl`、`fig_convergence_ablation`）按训练回合绘制，纵轴为完工时间与重构成本除以该算例的公共参考值，即九种方法中 α_t = 1 时最好的评估平均完工时间与 α_t = 0 时最好的评估平均成本。细线为每个回合跨 27 个算例的中位数，粗线为 21 回合中心滑动平均，阴影为四分位距，数据由 `build_data.py` 的 `build_convergence()` 写入 `convergence.csv`。竖线标出 HCMAGRL 在等权重下达到族预算的中位回合，读自 `budget_aligned.csv`。图 7 画六个和四个 worker 两条，图 8 只画六个 worker 一条，因为四个 worker 时要到训练末尾才达到消融族的预算。附录 C 的两张图（`fig_convergence_rl_budget`、`fig_convergence_ablation_budget`）以环境转移数除以族预算为横轴（对数坐标，竖线标出族预算），每个点为该运行最近 36 条训练轨迹的均值，细线为跨 27 个算例的中位数，粗线为对数网格上 9 点中心滑动平均，阴影为平滑后的四分位距，数据由 `build_budget()` 写入 `budget_curves.csv`。`fig_efficiency` 的 (b) 图同样按回合绘制，由 `scifig_style.learning_curves()` 完成，但决策步数没有评估参考值，所以每条记录除以同一算例上九种方法中最好的最终值（最后 50 个回合的均值）。各指标所用的参考值及其来源方法记在 `convergence_reference.csv`。正文引用的曲线数值由 `make_tables.py` 的 `convergence_macros()` 与 `budget_tables()` 生成，并断言正文用文字陈述的排序，重新聚合后若排序改变，脚本会直接报错。
+图 2 系统架构图按 opt-paper-scifig 技能的路线 B 绘制，风格契约为 v2 [figures/scifig-preamble-v2.tex](figures/scifig-preamble-v2.tex)（newtx 字体、Okabe–Ito 配色、节点与线宽层级）。它是方法章的第一张图，也是全文唯一把车间现场和信息系统画在一起的图，所以没有用技能的图标模式，而是画成一幅车间场景插画，图元比方法章其它示意图更具体：
+
+- 图元全部是 TikZ 矢量自绘，以 pic 的形式集中在 [figures/scifig-pictograms.tex](figures/scifig-pictograms.tex)，每类实体只定义一次，不用字体图标，也不用外部图片。
+- 车间实体（带夹爪的模块、三色状态灯、工具车、工件、戴安全帽的工人）沿用图 15 的画法，同一实体在两张图里外观一致。状态图小图沿用图 3 的节点符号：黄圆为工序，蓝方为单元，红菱形为模块。
+- 配色只用 Okabe–Ito 与图 15 的材质色。四块底板依次是工人时间采集（橙）、决策层（蓝）、车间信息系统（绿）和车间现场（灰色地面）。
+- 整张图画单元 m2 正在换装的时刻。上层智能体的票据、终端上的工单和工人手中的模块都是紫色（模块类型 C），MES 看板上和现场 m2 的状态灯都是黄色，读者可以顺着颜色追踪一次换装。
+- 编号徽章 1、2、3 标出引言三条贡献所在的环节。橙色线是工人记录的重构时间，黑色线是车间状态与决策，细灰线是物料与人工作业，虚线是离线训练（训练得到的参数 θ 同时送往编码器和两个智能体）。
+
+绘制分图元样张、拓扑、表达三版，逐版编译并用 [figures/figcheck.py](figures/figcheck.py)（技能 `tikz-templates.md` 第 5 节原样复制）检查，要求零 FAIL 零 note；最后另出一张灰度渲染，核对黑白印刷时各环节和四种线仍可区分。图 15 与 `figures/src/` 下的早期 TikZ 草稿沿用旧的 [figures/scifig-preamble.tex](figures/scifig-preamble.tex)，其样式名与 v2 冲突，两份前导文件因此分开存放。统一使用实线，以稀疏标记区分方法。图 7、图 8（`fig_convergence_rl`、`fig_convergence_ablation`）按训练回合绘制，纵轴为完工时间与重构成本除以该算例的公共参考值，即九种方法中 α_t = 1 时最好的评估平均完工时间与 α_t = 0 时最好的评估平均成本。细线为每个回合跨 27 个算例的中位数，粗线为 21 回合中心滑动平均，阴影为四分位距，数据由 `build_data.py` 的 `build_convergence()` 写入 `convergence.csv`。竖线标出 HCMAGRL 在等权重下达到族预算的中位回合，读自 `budget_aligned.csv`。图 7 画六个和四个 worker 两条，图 8 只画六个 worker 一条，因为四个 worker 时要到训练末尾才达到消融族的预算。附录 C 的两张图（`fig_convergence_rl_budget`、`fig_convergence_ablation_budget`）以环境转移数除以族预算为横轴（对数坐标，竖线标出族预算），每个点为该运行最近 36 条训练轨迹的均值，细线为跨 27 个算例的中位数，粗线为对数网格上 9 点中心滑动平均，阴影为平滑后的四分位距，数据由 `build_budget()` 写入 `budget_curves.csv`。`fig_efficiency` 的 (b) 图同样按回合绘制，由 `scifig_style.learning_curves()` 完成，但决策步数没有评估参考值，所以每条记录除以同一算例上九种方法中最好的最终值（最后 50 个回合的均值）。各指标所用的参考值及其来源方法记在 `convergence_reference.csv`。正文引用的曲线数值由 `make_tables.py` 的 `convergence_macros()` 与 `budget_tables()` 生成，并断言正文用文字陈述的排序，重新聚合后若排序改变，脚本会直接报错。
 
 [figures/src/plot_pareto_joint.py](figures/src/plot_pareto_joint.py) 移植自仓库根目录的 `plot_pareto_front.py`。正文使用的两张联合分布图保留 seaborn JointGrid 风格、Set1 配色与填充核密度，输出 `fig_pareto_joint_rl.pdf` 和 `fig_pareto_joint_abl.pdf`。与根脚本相比，这里按方法分组、从聚合评估 CSV 取数据、每张图放置两个算例，并绘制非支配前沿连接线；具体差异写在脚本文档字符串中。
 

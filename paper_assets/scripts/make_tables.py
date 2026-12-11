@@ -183,7 +183,7 @@ Method & $C_{\max}$ & $Z$ & $C_{\max}$ & $Z$ & $C_{\max}$ & $Z$ & $C_{\max}$ & $
         put(f"Makespan{SLUG[m]}", f"{d.makespan_mean.mean():.1f}")
         put(f"Cost{SLUG[m]}", f"{d.cost_mean.mean():.1f}")
 
-    # Section 6.3 and Appendix C state these orderings of the table
+    # Section 5.3 and Appendix C state these orderings of the table
     ms = {m: cells[cells.method == m].makespan_mean.mean() for m in ORDER}
     cost = {m: cells[cells.method == m].cost_mean.mean() for m in ORDER}
     group = {(m, M): cells[(cells.method == m) & (cells.M == M)] for m in ORDER for M in (4, 8, 12)}
@@ -204,7 +204,7 @@ Method & $C_{\max}$ & $Z$ & $C_{\max}$ & $Z$ & $C_{\max}$ & $Z$ & $C_{\max}$ & $
 
 
 def tradeoff_macros(cells: pd.DataFrame) -> None:
-    """How the objectives respond to the weight (Figure 9, Section 6.5).
+    """How the objectives respond to the weight (Figure 9, Section 5.5).
 
     As in the figure, each instance is divided by its own value at
     alpha_t = 0.5 and the ratios are averaged over the instances.
@@ -230,7 +230,7 @@ def tradeoff_macros(cells: pd.DataFrame) -> None:
 # --------------------------------------------------------------------------
 def gap_macros(pair: pd.DataFrame) -> None:
     """Mean relative gaps of HCMAGRL over the 135 settings at 500 episodes,
-    which Table main_results reports per cell count and Section 6.3 quotes."""
+    which Table main_results reports per cell count and Section 5.3 quotes."""
     for _, r in pair.iterrows():
         tag = {"makespan": "Ms", "cost": "Cost"}[r.metric]
         put(f"Gap{tag}{SLUG[r.method_b]}", f"{abs(r.rel_gap_pct):.1f}\\%")
@@ -239,7 +239,7 @@ def gap_macros(pair: pd.DataFrame) -> None:
 
 
 # --------------------------------------------------------------------------
-# The scalarized objective with the instance as the unit (Section 6.7)
+# The scalarized objective with the instance as the unit (Section 5.7)
 # --------------------------------------------------------------------------
 # tag, alignment, window: the three alignments of the main table and the
 # shorter window that the appendix checks them with
@@ -426,7 +426,7 @@ HCMAGRL versus & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ & Bet
         for m, x in r["methods"].items():
             put(f"SingleBetter{tag}{SLUG[m]}", str(x["better"]))
             put(f"SinglePHolm{tag}{SLUG[m]}", p_relation(x["p_holm"]))
-    # single-objective settings alone (Section 6.7): the baselines stay separated,
+    # single-objective settings alone (Section 5.7): the baselines stay separated,
     # the flat variant leads at equal budget, the typed graph only at 500 episodes
     for tag, _, _ in ALIGNMENTS:
         sb, sa = single[tag, "baseline"]["methods"], single[tag, "ablation"]["methods"]
@@ -476,7 +476,7 @@ HCMAGRL versus & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ & Bet
     put("FlatBetterTraj", str(27 - res["Traj", "ablation"]["methods"]["w/o Hierarchy"]["better"]))
 
     # weight by weight at the family budget, the flat variant leads only where
-    # cost is the sole objective (Section 6.4)
+    # cost is the sole objective (Section 5.4)
     s = bud[(bud.alignment == "family") & (bud.family == "ablation") & (bud.window == 36)]
     f = s.pivot_table(index=["instance_id", "alpha_t"], columns="method", values="F")
     ours_better = (f[OURS] < f["w/o Hierarchy"]).groupby(level=1).sum()
@@ -539,7 +539,7 @@ HCMAGRL versus & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ & Bet
     put("CalibAblMax", pct(cal[ABLATION].max()))
     smallest_gap = min(abs(x["delta"]) for x in res["Eval", "baseline"]["methods"].values())
     assert cal.abs().max() < smallest_gap / 2, "calibration error comparable with the gaps"
-    # Within the ablation family the calibration is not small (Section 6.1). Read on
+    # Within the ablation family the calibration is not small (Section 5.1). Read on
     # the training values instead of the evaluation at 500 episodes, every comparison
     # keeps its direction, but the median gap moves by as much as the gaps themselves.
     abl_gaps = [abs(x["delta"]) for x in res["Budget", "ablation"]["methods"].values()]
@@ -568,7 +568,7 @@ HCMAGRL versus & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ & Bet
     put("MatchedBetterMin", str(min(better)))
     put("MatchedBetterMax", str(max(better)))
     assert all(b > len(four) / 2 for b in better)
-    # evaluated values at matched trajectories favor the typed graph most (Section 6.4)
+    # evaluated values at matched trajectories favor the typed graph most (Section 5.4)
     het = better[ABLATION.index("w/o Heterogeneity")]
     assert het == max(better), better
     put("MatchedBetterNoHet", str(het))
@@ -662,7 +662,7 @@ Size $m\times n$ & """ + head + " & " + head + r""" \\
             # Reported as a magnitude; the direction is stated in words.
             put(f"BenchGap{tag}{a}", f"{abs(100 * (ours - v) / v):.1f}\\%")
     put("BenchOurs", f"{ours:.1f}")
-    # Section 6.6: under the evaluation limit DABC leads on every size with ten
+    # Section 5.6: under the evaluation limit DABC leads on every size with ten
     # jobs and HCMAGRL on every size with twenty
     ev = {a: tab[("evaluations", a)] for a in ("DABC", OURS)}
     for s in sizes:
@@ -732,7 +732,7 @@ def pareto_macros(pts: pd.DataFrame) -> None:
         put(f"FrontOurs{tag}", str(mine))
 
     # The lower cost of the flat variant is a shift of its averages, not of its
-    # front (Section 6.5): its lowest evaluated cost undercuts that of the full
+    # front (Section 5.5): its lowest evaluated cost undercuts that of the full
     # model on a minority of the instances.
     lo = pts.groupby(["instance_id", "method"]).cost.min().unstack()
     below = int((lo["w/o Hierarchy"] < lo[OURS]).sum())
@@ -760,7 +760,7 @@ def convergence_macros(conv: pd.DataFrame, curves: pd.DataFrame) -> None:
     runs against environment transitions divided by the family budget
     (budget_curves.csv). There the level of a curve at the budget is its value
     at x = 1, and the crossing is read in the same way. The decision epochs
-    per episode of Section 6.8 come from convergence.csv as well. The text
+    per episode of Section 5.8 come from convergence.csv as well. The text
     states these orderings, so the script stops if a rerun overturns one of
     them.
     """
@@ -854,7 +854,7 @@ def convergence_macros(conv: pd.DataFrame, curves: pd.DataFrame) -> None:
     assert cross < 0.5
     put("ConvCrossBudget", f"{100 * cross:.0f}\\%")
 
-    # decision epochs per episode, Section 6.8 (per-episode logs)
+    # decision epochs per episode, Section 5.8 (per-episode logs)
     b = conv[conv.weight == "balanced"]
     st = b[(b.method == OURS) & (b.metric == "steps_mean")].sort_values("episode")
     raw, smooth = st["median"].to_numpy(), st.median_smooth.to_numpy()
@@ -866,7 +866,7 @@ def convergence_macros(conv: pd.DataFrame, curves: pd.DataFrame) -> None:
 
 
 def model_check_macros(chk: pd.DataFrame, ident: pd.DataFrame) -> None:
-    """The model of Section 3.4 and the proposition of Section 4.4 checked on
+    """The model of Section 3.4 and the proposition of Section 4.5 checked on
     the recorded schedules and returns (scripts/verify_model_accounting.py)."""
     main = chk[chk.study == "main"]
     case = chk[chk.study == "case formal"]

@@ -15,7 +15,7 @@ No policy is run and torch is not needed. Three sources are checked.
    with their modules, start and end times, the operations each interval hosts)
    and every constraint is checked. The makespan and the cost recomputed from
    the model must equal what the simulator recorded for that trajectory.
-2. The return identity of the proposition in Section 4.4, on every recorded
+2. The return identity of the proposition in Section 4.5, on every recorded
    trajectory of worker_details.csv. HCMAGRL took its reference values by the
    rule of run_weight_sweep.py:extract_best_metric, so its check needs no fit.
    The other methods took theirs elsewhere (the ablations from a separate
