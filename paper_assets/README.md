@@ -51,7 +51,7 @@ Set-Location 'D:\Python project\code-Junxin-Huang-HCMADRL'
 
 导出使用已有 NumPy／Pandas／Matplotlib 环境，示意图也是 Matplotlib 矢量图，不需要先编译 TikZ。PDF 最终宽度为 164.6 mm。新增案例只有少量代表解，绘制实际非支配点，不对稀疏点做核密度估计；原合成实验 Pareto 联合图的特殊样式继续保留。
 
-覆盖范围限于工业案例独立命名的表格、宏、图片及上述工业聚合目录，原实验产物不受影响。产物默认不着色；要把它们标成修订文字时，用底层命令 `python -m industrial_case export-paper --profile full --revision-color blue`。只持有导出的两张结果表而没有聚合 CSV 时，`python3 scripts/make_industrial_macros.py` 用同一公式（`industrial_case/macros.py`）从表格重建 `macros/industrial-results.tex`。记录齐全仍可能存在不可行运行，应同时查看可行率和有效样本数，不删除失败记录。
+覆盖范围限于工业案例独立命名的表格、宏、图片及上述工业聚合目录，原实验产物不受影响。产物默认不着色；要把它们标成修订文字时，用底层命令 `python -m industrial_case export-paper --profile full --revision-color blue`。只持有导出的两张结果表而没有聚合 CSV 时，`python3 scripts/make_industrial_macros.py` 用同一公式（`industrial_case/macros.py`）从表格重建 `macros/industrial-results.tex`。同样只持有已审计产物时，`python3 scripts/make_industrial_figures.py` 编译 Figure 15 的 TikZ 源码（`industrial_case/figures/fig_industrial_system.tex`），用论文中的方法名从表格自身数值重写两张结果表，并按 `figures/data/industrial/plotted.json` 重绘 Figure 16 与 Figure 17。该 JSON 由 `python3 scripts/recover_industrial_plots.py` 从论文仓库历史版本（默认 `48f3cfb`）中审计导出的两张矢量图读出，需要 PyMuPDF；写出前会核对公开需求与加工时间、各工位安装与拆卸的众数时间，以及结果表中的确定性方法数值。三者都调用 `industrial_case/export.py` 的同一绘图与制表函数，之后正式导出得到的图表风格相同。记录齐全仍可能存在不可行运行，应同时查看可行率和有效样本数，不删除失败记录。
 
 ### 第 08 步：编译、检查与目检
 
@@ -87,8 +87,10 @@ PyCharm 可直接右键上述脚本运行，参数留空，解释器使用本机
                 └── figures/src/plot_*.py  → 论文仓库 figures/*.pdf
                                           → 本目录 figures/_proofs/*.png
 
-figures/src/fig-*.tex + figures/scifig-preamble.tex
-    └── pdflatex → 示意图 PDF → 复制到论文仓库 figures/
+figures/src/fig-architecture.tex + figures/scifig-preamble-v2.tex + figures/scifig-icons.tex
+    └── scripts/make_schematics.py → pdflatex → figures/figcheck.py
+          ├── 论文仓库 figures/fig-architecture.pdf
+          └── 本目录 figures/_proofs/fig-architecture{,.check}.png
 
 论文仓库 main.tex + 生成产物
     └── latexmk → main.pdf、main.log
@@ -98,21 +100,25 @@ figures/src/fig-*.tex + figures/scifig-preamble.tex
 | 工具 | 输入 | 输出与副作用 |
 | --- | --- | --- |
 | [scripts/build_data.py](scripts/build_data.py) | `HCMAGRL_CODE` 下的算例、训练日志、评估明细及 Excel | 覆盖本目录 `figures/data/` 下对应的聚合 CSV |
+| [scripts/verify_model_accounting.py](scripts/verify_model_accounting.py) | 提交 `c2c632c` 父版本中的 135 个 HCMAGRL 检查点（`git show` 读取，不加载 torch）、各运行的 `worker_details.csv`、工业案例 smoke 运行与 `figures/data/industrial/plotted.json` | 覆盖本目录 `figures/data/model_check.csv` 与 `return_identity.csv`；任何约束违反或目标值不符时以非零码退出 |
 | [scripts/make_tables.py](scripts/make_tables.py) | 本目录的聚合 CSV | 覆盖论文仓库 `tables/` 下生成的表格和 `macros/results.tex` |
 | [scripts/make_industrial_macros.py](scripts/make_industrial_macros.py) | 论文仓库 `tables/industrial_results.tex` 与 `industrial_runtime.tex` | 覆盖论文仓库 `macros/industrial-results.tex`，与 run_07 共用 `industrial_case/macros.py` 的公式 |
-| [scripts/make_submission.py](scripts/make_submission.py) | 论文仓库 `submission.yaml`（作者信息唯一来源）、`main.tex` 的标题、`cas-refs.bib`、本目录 `templates/*.tpl.tex` | 覆盖论文仓库 `submission/{Title_Page,Cover_Letter}.{tex,pdf}` 与 `frontmatter-authors.tex`（`main.tex` 输入的作者块；`anonymous: true` 时为空） |
+| [scripts/make_industrial_figures.py](scripts/make_industrial_figures.py) | `industrial_case/figures/fig_industrial_system.tex`、论文仓库两张工业结果表、本目录 `figures/data/industrial/plotted.json` | 覆盖论文仓库 `figures/fig_industrial_{system,performance,gantt}.pdf` 与两张工业结果表（只改方法名，数值不变） |
+| [scripts/recover_industrial_plots.py](scripts/recover_industrial_plots.py) | 论文仓库指定历史版本中审计导出的 `fig_industrial_performance.pdf` 与 `fig_industrial_gantt.pdf` | 写入本目录 `figures/data/industrial/plotted.json`；核对不通过时不写出 |
+| [scripts/make_submission.py](scripts/make_submission.py) | 论文仓库 `submission.yaml`（作者信息唯一来源）、`main.tex` 的标题、`cas-refs.bib`、本目录 `templates/*.tpl.tex` | 覆盖论文仓库 `submission/{Title_Page,Cover_Letter}.{tex,pdf}` 与 `frontmatter-authors.tex`（`main.tex` 输入的作者块；`anonymous: true` 时为空）；`declarations.title_page_sentence: false` 时投稿信省去“另附标题页”一句，匿名投稿始终保留；投稿信正文两段，第一段依次写研究问题（`problem`）、本刊近作及其缺口（`fit_topic`、`fit_citekeys`、`fit_gap`）和本文在问题与方法上的不同（`idea`），第二段只写与哪些方法对比并胜出（`result`），`fit_close` 与 `significance` 留空时省略 |
 | `figures/src/plot_*.py` | 本目录的聚合 CSV；部分示例数值直接定义在绘图脚本中 | 覆盖论文仓库同名 PDF，以及本目录 `figures/_proofs/` 中的 PNG |
-| `figures/src/fig-*.tex` | 示意图源码及共享 TikZ 前导 | 编译目录内的 PDF、日志等中间文件；复制步骤覆盖论文仓库同名 PDF |
+| [scripts/make_schematics.py](scripts/make_schematics.py) | `figures/src/fig-architecture.tex`、`figures/scifig-preamble-v2.tex`、`figures/scifig-icons.tex` | 在临时目录编译（固定 `SOURCE_DATE_EPOCH`、去掉 PDF 尾部 ID，源码不变则 PDF 逐字节相同），`figures/figcheck.py` 零 FAIL 零 note 且宽度不超过版心 164.6 mm 才放行；覆盖论文仓库 `figures/fig-architecture.pdf`，目检稿写入本目录 `figures/_proofs/` |
 | [scripts/check.py](scripts/check.py) | 论文源码、图文件、参考文献、最新 `main.log`，以及 `submission.yaml` 与生成的投稿件 | 打印 15 项检查结果（一致性、投稿硬性限制、双盲匿名、投稿包一致性），不修改稿件 |
 
 输入数据主要包括：
 
 - `data/<算例>/`：生成实例维度与统计信息。
-- `result/<方法>/<实验>/log.csv`：生成收敛曲线和运行时间统计。
-- `result/eval/eval_detail.csv`：生成评估聚合、标量评分、非支配点及统计检验结果。
+- `result/<方法>/<实验>/log.csv`：生成按回合的曲线和运行时间统计。
+- `result/<方法>/<实验>/worker_details.csv`：每条训练轨迹的完工时间、成本、环境转移数与回报，供等预算比较和回报恒等式核对；同目录 `config_snapshot.yaml` 给出每回合的 rollout worker 数。
+- `result/eval/eval_detail.csv`：生成评估聚合、非支配点及统计检验结果。
 - `result/HCMADRL.xlsx` 的 `RL`、`Ablation`、`VS DABC` 工作表：提供多目标指标、胜率及公开 RMSSP 基准数据。
 
-聚合目录已包含 `instances.csv`、`convergence.csv`、`eval_cells.csv`、`cell_scores.csv`、`pareto_points.csv`、`stats_pairwise.csv`、`stats_summary.csv`、`indicators.csv`、`indicator_winrate.csv`、`benchmark_rmssp.csv` 和 `runtime.csv`。**仅重绘现有图表时，可以跳过 `build_data.py`，直接使用这些文件。**
+聚合目录已包含 `instances.csv`、`convergence.csv`、`convergence_reference.csv`、`eval_cells.csv`、`pareto_points.csv`、`stats_pairwise.csv`、`budget_aligned.csv`、`budget_curves.csv`、`indicators.csv`、`indicator_winrate.csv`、`benchmark_rmssp.csv`、`runtime.csv`、`model_check.csv` 和 `return_identity.csv`。**仅重绘现有图表时，可以跳过 `build_data.py`，直接使用这些文件。**
 
 重新聚合不会自动运行模型，也不会从新训练的 `.pt` 生成评估 CSV。若替换了实验数据，需要先按输入格式准备相应日志、评估明细与 Excel；部分聚合函数会跳过缺失的训练日志，因此脚本运行成功也不能单独证明实验覆盖完整。
 
@@ -122,7 +128,7 @@ figures/src/fig-*.tex + figures/scifig-preamble.tex
 
 Python 数据工具需要 `numpy`、`pandas`、`scipy`、`openpyxl`、`matplotlib`、`seaborn`。论文数据图不依赖 PyTorch、Visdom 或 CPLEX。`check.py` 只使用 Python 标准库（投稿包一致性项另需 `pyyaml`，缺失时跳过并提示）；`make_submission.py` 需要 `pyyaml` 与 `pdflatex`。
 
-示意图需要 `pdflatex` 及 `standalone`、TikZ、AMS 数学包；论文编译需要 `latexmk` 和论文源码使用的 LaTeX 包。数据图本身不要求先安装 LaTeX。字体设置见 [figures/scifig_style.py](figures/scifig_style.py) 和各绘图脚本。
+示意图需要 `pdflatex` 及 `standalone`、TikZ、pgfplots、AMS 数学包、`newtx` 与 `fontawesome5`（TeX Live 自带），`figcheck.py` 另需 PyMuPDF；论文编译需要 `latexmk` 和论文源码使用的 LaTeX 包。数据图本身不要求先安装 LaTeX。字体设置见 [figures/scifig_style.py](figures/scifig_style.py) 和各绘图脚本。
 
 ### 路径变量的实际含义
 
@@ -187,25 +193,12 @@ PDF 写入 `$env:HCMAGRL_PAPER\figures`，PNG 目检稿写入本目录 `figures/
 
 ### 编译并复制示意图
 
-示意图通过相对路径载入 `../scifig-preamble.tex`，因此从 `figures/src/` 编译：
-
 ```powershell
-$FigureOutput = Join-Path $env:HCMAGRL_PAPER 'figures'
-New-Item -ItemType Directory -Path $FigureOutput -Force | Out-Null
-Push-Location .\figures\src
-try {
-    Get-ChildItem -Filter 'fig-*.tex' | Sort-Object Name | ForEach-Object {
-        & pdflatex -interaction=nonstopmode -halt-on-error $_.Name
-        if ($LASTEXITCODE -ne 0) { throw "示意图编译失败：$($_.Name)" }
-        Copy-Item -LiteralPath ($_.BaseName + '.pdf') -Destination $FigureOutput -Force
-    }
-}
-finally {
-    Pop-Location
-}
+& $Python .\scripts\make_schematics.py
+if ($LASTEXITCODE -ne 0) { throw '示意图编译或 figcheck 未通过，见 figures/_proofs/*.check.png。' }
 ```
 
-对应五张示意图：`fig-system`、`fig-framework`、`fig-graph-state`、`fig-action-mask`、`fig-attention`。此步骤会在源目录留下 PDF、`.aux`、`.log` 等编译产物。
+论文中由本目录 TikZ 源码生成的示意图只有图 4 系统架构图（`fig-architecture`）和图 15 工业产线图（`fig_industrial_system`，由 `make_industrial_figures.py` 编译）。图 2、3、5、6（`fig-graph-state`、`fig-action-mask`、`fig-framework`、`fig-attention`）是 Visio 导出的 PDF，直接存放在论文仓库；`figures/src/` 下同名的 `.tex` 是早期 TikZ 草稿，论文不使用，不要编译后复制过去，否则会覆盖 Visio 导出图。
 
 ### 编译论文并检查
 
@@ -219,7 +212,7 @@ finally {
     Pop-Location
 }
 
-& $Python .\scripts\check.py --paper $env:HCMAGRL_PAPER --venue aei
+& $Python .\scripts\check.py --paper $env:HCMAGRL_PAPER --venue jms
 if ($LASTEXITCODE -ne 0) { throw '论文一致性检查未通过。' }
 ```
 
@@ -241,24 +234,19 @@ for script in figures/src/plot_*.py; do
     python3 "$script"
 done
 
-mkdir -p "$HCMAGRL_PAPER/figures"
-(
-    cd figures/src
-    for source in fig-*.tex; do
-        pdflatex -interaction=nonstopmode -halt-on-error "$source"
-        cp "${source%.tex}.pdf" "$HCMAGRL_PAPER/figures/"
-    done
-)
+python3 scripts/make_schematics.py
 (
     cd "$HCMAGRL_PAPER"
     latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 )
-python3 scripts/check.py --paper "$HCMAGRL_PAPER" --venue aei
+python3 scripts/check.py --paper "$HCMAGRL_PAPER" --venue jms
 ```
 
 ## 图表风格与命名
 
-[figures/scifig_style.py](figures/scifig_style.py) 为常规数据图设置颜色、线型、标记、字号和印刷尺寸；`save()` 统一输出论文 PDF 与本地 PNG。示意图使用 [figures/scifig-preamble.tex](figures/scifig-preamble.tex) 中的共享 TikZ 风格。
+[figures/scifig_style.py](figures/scifig_style.py) 为常规数据图设置颜色、线型、标记、字号和印刷尺寸；`save()` 统一输出论文 PDF 与本地 PNG。图 4 系统架构图按 opt-paper-scifig 技能的路线 B 绘制：风格契约 v2 [figures/scifig-preamble-v2.tex](figures/scifig-preamble-v2.tex)（newtx 字体、Okabe–Ito 配色、节点与线宽层级）加图标模式 [figures/scifig-icons.tex](figures/scifig-icons.tex)（每类实体一个 Font Awesome 5 Free 图标，图标 CC BY 4.0，字体 SIL OFL 1.1），按拓扑、信息、表达三版逐版编译，每版用 [figures/figcheck.py](figures/figcheck.py)（技能 `tikz-templates.md` 第 5 节原样复制）检查，要求零 FAIL 零 note。橙色线是工人记录的重构时间，黑色线是车间状态与决策，灰色线是物料与人工作业，虚线是离线训练；橙色高亮框对应引言的三条贡献。图 15 与 `figures/src/` 下的早期 TikZ 草稿沿用旧的 [figures/scifig-preamble.tex](figures/scifig-preamble.tex)，其样式名与 v2 冲突，两份前导文件因此分开存放。
+
+训练曲线统一使用实线，以稀疏标记区分方法。图 7、图 8（`fig_convergence_rl`、`fig_convergence_ablation`）按训练回合绘制，纵轴为完工时间与重构成本除以该算例的公共参考值，即九种方法中 α_t = 1 时最好的评估平均完工时间与 α_t = 0 时最好的评估平均成本。细线为每个回合跨 27 个算例的中位数，粗线为 21 回合中心滑动平均，阴影为四分位距，数据由 `build_data.py` 的 `build_convergence()` 写入 `convergence.csv`。竖线标出 HCMAGRL 在等权重下达到族预算的中位回合，读自 `budget_aligned.csv`。图 7 画六个和四个 worker 两条，图 8 只画六个 worker 一条，因为四个 worker 时要到训练末尾才达到消融族的预算。附录 C 的两张图（`fig_convergence_rl_budget`、`fig_convergence_ablation_budget`）以环境转移数除以族预算为横轴（对数坐标，竖线标出族预算），每个点为该运行最近 36 条训练轨迹的均值，细线为跨 27 个算例的中位数，粗线为对数网格上 9 点中心滑动平均，阴影为平滑后的四分位距，数据由 `build_budget()` 写入 `budget_curves.csv`。`fig_efficiency` 的 (b) 图同样按回合绘制，由 `scifig_style.learning_curves()` 完成，但决策步数没有评估参考值，所以每条记录除以同一算例上九种方法中最好的最终值（最后 50 个回合的均值）。各指标所用的参考值及其来源方法记在 `convergence_reference.csv`。正文引用的曲线数值由 `make_tables.py` 的 `convergence_macros()` 与 `budget_tables()` 生成，并断言正文用文字陈述的排序，重新聚合后若排序改变，脚本会直接报错。
 
 [figures/src/plot_pareto_joint.py](figures/src/plot_pareto_joint.py) 移植自仓库根目录的 `plot_pareto_front.py`。正文使用的两张联合分布图保留 seaborn JointGrid 风格、Set1 配色与填充核密度，输出 `fig_pareto_joint_rl.pdf` 和 `fig_pareto_joint_abl.pdf`。与根脚本相比，这里按方法分组、从聚合评估 CSV 取数据、每张图放置两个算例，并绘制非支配前沿连接线；具体差异写在脚本文档字符串中。
 
@@ -266,14 +254,22 @@ python3 scripts/check.py --paper "$HCMAGRL_PAPER" --venue aei
 
 方法名映射在 `scripts/build_data.py` 中定义，包括 `HCMADRL → HCMAGRL`、`TD3 → D-DRL` 及四种消融名称。原始结果目录仍使用旧名称，重命名目录前需要同步处理数据读取逻辑。
 
+## 等预算比较、统计检验与模型核对
+
+各方法每回合的 rollout worker 数不同：HCMAGRL 在 M=4 及 M8_A6 的 12 个算例上为 4、其余 15 个为 6，消融变体为 4，基线为 1，因此 500 回合时 HCMAGRL 的轨迹数是基线的 4 到 6 倍。`build_data.py` 的 `build_budget()` 从 `worker_details.csv` 按（回合，worker）顺序累计环境转移数，给出两种对齐：族预算（比较族内各方法 500 回合总转移数的最小值，每个方法取在该预算内结束的最后一个回合），以及 480 条轨迹（6、4、1 个 worker 分别对应第 80、120、480 回合）。对齐点取最近 36 条训练轨迹的均值（24 条作敏感性检查），并保留第 500 回合的训练值，用于与评估值校准。结果写入 `budget_aligned.csv` 与 `budget_curves.csv`。
+
+`make_tables.py` 的 `budget_tables()` 以算例为单位：每个算例的统计量是五个权重上 log(F_HCMAGRL / F_X) 的均值，F 使用公共参考值；族内四个比较做精确 Wilcoxon 符号秩检验并作 Holm 校正，27 个算例区组上的 Friedman 检验作为总体检验，不做 Nemenyi。输出 `tables/statistics.tex`（评估、族预算、480 条轨迹三种对齐）、`tables/ranks.tex`（平均秩与 Friedman χ²）、`tables/budget_sensitivity.tex`（24 条窗口，以及只用 α_t ∈ {0,1} 的免参考检验）及对应宏，并断言正文陈述的每个结论，例如基线在三种对齐下均显著、消融中只有类型化异构图在三种对齐下均显著。这是对既有日志的事后分析：等预算处的数值来自随机训练策略，没有对应的评估。
+
+`verify_model_accounting.py` 不运行策略。它从 git 历史读取 135 个 HCMAGRL 检查点中保存的调度，映射为第 3.4 节修正后模型的变量并逐条检查约束，要求重算的完工时间与成本与仿真记录完全一致；在全部 1215 个运行的每条轨迹上核对第 4.4 节命题的回报恒等式；并核对工业案例的 smoke 运行与甘特图中的两个调度。结果写入 `model_check.csv` 与 `return_identity.csv`，`make_tables.py` 的 `model_check_macros()` 由此生成附录 B 引用的宏。
+
 ## 一致性检查与验证边界
 
 `check.py` 覆盖 13 类检查：标签与引用、浮动体引用、图文件存在性、参考文献键与引用、图片缩放、编译日志中的未定义引用和溢出、浮动体定位参数，以及摘要、highlights、关键词和标题约束。
 
-检查器默认使用 `aei` 规则；`--venue` 还接受 `cie`、`elsevier`、`ieee-trans`、`jms`、`rcim`。这些是脚本内置规则，不能代替投稿时的期刊要求核对。`--paper` 可覆盖 `HCMAGRL_PAPER`，例如：
+检查器默认使用 `jms` 规则；`--venue` 还接受 `aei`、`cie`、`elsevier`、`ieee-trans`、`rcim`。这些是脚本内置规则，不能代替投稿时的期刊要求核对。`--paper` 可覆盖 `HCMAGRL_PAPER`，例如：
 
 ```powershell
-& $Python .\scripts\check.py --paper $env:HCMAGRL_PAPER --venue aei
+& $Python .\scripts\check.py --paper $env:HCMAGRL_PAPER --venue jms
 ```
 
 需要先成功编译论文，生成最新的 `main.log`；缺少日志会报 `FAIL`。出现 `FAIL` 时退出码为 1，无失败时打印 `all checks passed.` 并以 0 退出。部分问题只输出 `note`，例如未引用的文献条目、较大的 overfull hbox 和标题长度提示，仍应人工检查。该脚本不验证实验统计结论，也不能替代 PDF 版面与 PNG 图像的目检。

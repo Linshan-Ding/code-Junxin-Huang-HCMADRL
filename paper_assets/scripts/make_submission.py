@@ -126,7 +126,8 @@ def harvard_ref(e: dict) -> str:
         initials = "".join(g[0] + "." for g in given.replace("-", " ").split())
         names.append(f"{sur}, {initials}")
     vol = e.get("volume", "")
-    pages = e.get("pages", "")
+    # a page range prints with an en dash whichever way the .bib writes it, as BibTeX does
+    pages = re.sub(r"(?<=\d)\s*-+\s*(?=\d)", "--", e.get("pages", ""))
     tail = ", ".join(x for x in (vol, pages) if x)
     # bib fields are LaTeX already (accents, protected braces), so they are not escaped
     return f"{', '.join(names)}, {e['year']}. {e['title']}. {e.get('journal', e.get('booktitle', ''))} {tail}.".replace(" ,", ",").replace(" .", ".")
@@ -198,8 +199,11 @@ title_tex = fill((TPL / "Title_Page.tpl.tex").read_text(encoding="utf-8"), dict(
 # ---------------------------------------------------------------- cover letter
 cl = cfg["cover_letter"]
 decl = []
-decl.append("A separate title page carries the author details, as the double-anonymized review requires."
-            if anonymous else "A separate title page carries the author details and biographies.")
+# declarations.title_page_sentence: false drops the sentence on the separate title page
+# (the letter of 2026-11-22 was sent without it); an anonymous submission always keeps it.
+if anonymous or d.get("title_page_sentence", True):
+    decl.append("A separate title page carries the author details, as the double-anonymized review requires."
+                if anonymous else "A separate title page carries the author details and biographies.")
 if d.get("originality", True):
     decl.append("We confirm that this work is original, has not been published elsewhere and is not under consideration by another journal.")
 if d.get("all_authors_approved", True):
@@ -208,14 +212,17 @@ for k in ("competing_interests", "data_availability", "ai_use", "ethics"):
     if d.get(k):
         decl.append(esc(d[k]))
 entries = bib_entries(cl.get("fit_citekeys") or [])
+# The journal-fit sentences sit inside the first content paragraph, between the
+# problem and the idea; an empty fit_close or significance is simply left out.
+close = " ".join(t for t in (esc(cl.get("fit_close") or ""), esc(cl.get("significance") or "")) if t)
 if entries:
     fit_paragraph = (f"\\journalname{{{journal}}} has recently published work on {esc(cl['fit_topic'])} "
                      f"({'; '.join(harvard_inline(e) for e in entries)}). % style-exempt: Harvard citation list\n"
-                     f"{esc(cl['fit_gap'])} {esc(cl['fit_close'])} {esc(cl['significance'])}")
+                     + " ".join(t for t in (esc(cl['fit_gap']), close) if t))
 elif cl.get("fit_statement"):
     print("[WARN] cover_letter.fit_citekeys is empty: the fit paragraph opens with fit_statement and cites "
           "nothing; the skill prefers 3-5 recent papers of the target journal")
-    fit_paragraph = f"{esc(cl['fit_statement'])} {esc(cl['fit_close'])} {esc(cl['significance'])}"
+    fit_paragraph = " ".join(t for t in (esc(cl['fit_statement']), close) if t)
 else:
     sys.exit("[FAIL] cover_letter needs fit_citekeys (3-5 recent papers of the target journal) or a fit_statement")
 reviewers = ""

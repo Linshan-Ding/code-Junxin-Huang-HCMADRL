@@ -1,0 +1,163 @@
+weight,metric,instance_id,reference,method,basis
+balanced,makespan_mean,M4_A3_R4_J2,921.767,w/o EdgeAttn,evaluation
+balanced,makespan_mean,M4_A3_R6_J3,1699.47,w/o EdgeAttn,evaluation
+balanced,makespan_mean,M4_A3_R8_J4,3129.15,w/o EdgeAttn,evaluation
+balanced,makespan_mean,M4_A4_R4_J2,902.45,w/o EdgeAttn,evaluation
+balanced,makespan_mean,M4_A4_R6_J3,2168.81,HCMAGRL,evaluation
+balanced,makespan_mean,M4_A4_R8_J4,3581.66,w/o Heterogeneity,evaluation
+balanced,makespan_mean,M4_A5_R4_J2,822.95,HCMAGRL,evaluation
+balanced,makespan_mean,M4_A5_R6_J3,1418.75,HCMAGRL,evaluation
+balanced,makespan_mean,M4_A5_R8_J4,3062.92,w/o EdgeAttn,evaluation
+balanced,makespan_mean,M8_A6_R4_J2,1127.85,HCMAGRL,evaluation
+balanced,makespan_mean,M8_A6_R6_J3,1740.11,w/o Heterogeneity,evaluation
+balanced,makespan_mean,M8_A6_R8_J4,2799.76,w/o EdgeAttn,evaluation
+balanced,makespan_mean,M8_A8_R4_J2,586.433,w/o Graph,evaluation
+balanced,makespan_mean,M8_A8_R6_J3,1999.98,w/o Hierarchy,evaluation
+balanced,makespan_mean,M8_A8_R8_J4,2152.72,w/o EdgeAttn,evaluation
+balanced,makespan_mean,M8_A10_R4_J2,539.183,HCMAGRL,evaluation
+balanced,makespan_mean,M8_A10_R6_J3,884.083,HCMAGRL,evaluation
+balanced,makespan_mean,M8_A10_R8_J4,2033.93,HCMAGRL,evaluation
+balanced,makespan_mean,M12_A9_R4_J2,416.283,w/o EdgeAttn,evaluation
+balanced,makespan_mean,M12_A9_R6_J3,640.442,HCMAGRL,evaluation
+balanced,makespan_mean,M12_A9_R8_J4,1288.6,w/o Hierarchy,evaluation
+balanced,makespan_mean,M12_A12_R4_J2,437.242,HCMAGRL,evaluation
+balanced,makespan_mean,M12_A12_R6_J3,781.6,w/o Heterogeneity,evaluation
+balanced,makespan_mean,M12_A12_R8_J4,1297.62,HCMAGRL,evaluation
+balanced,makespan_mean,M12_A15_R4_J2,530.792,w/o EdgeAttn,evaluation
+balanced,makespan_mean,M12_A15_R6_J3,672.133,w/o Heterogeneity,evaluation
+balanced,makespan_mean,M12_A15_R8_J4,1464.79,HCMAGRL,evaluation
+balanced,cost_mean,M4_A3_R4_J2,212.15,w/o EdgeAttn,evaluation
+balanced,cost_mean,M4_A3_R6_J3,282.7,w/o Hierarchy,evaluation
+balanced,cost_mean,M4_A3_R8_J4,192.35,w/o Graph,evaluation
+balanced,cost_mean,M4_A4_R4_J2,114.25,w/o Heterogeneity,evaluation
+balanced,cost_mean,M4_A4_R6_J3,265.95,w/o Hierarchy,evaluation
+balanced,cost_mean,M4_A4_R8_J4,244.95,w/o EdgeAttn,evaluation
+balanced,cost_mean,M4_A5_R4_J2,207.6,w/o Hierarchy,evaluation
+balanced,cost_mean,M4_A5_R6_J3,121.55,w/o Hierarchy,evaluation
+balanced,cost_mean,M4_A5_R8_J4,559.4,w/o EdgeAttn,evaluation
+balanced,cost_mean,M8_A6_R4_J2,378.4,w/o Hierarchy,evaluation
+balanced,cost_mean,M8_A6_R6_J3,416.75,w/o Hierarchy,evaluation
+balanced,cost_mean,M8_A6_R8_J4,263,w/o Heterogeneity,evaluation
+balanced,cost_mean,M8_A8_R4_J2,576.5,HCMAGRL,evaluation
+balanced,cost_mean,M8_A8_R6_J3,379.9,w/o Hierarchy,evaluation
+balanced,cost_mean,M8_A8_R8_J4,991.35,HCMAGRL,evaluation
+balanced,cost_mean,M8_A10_R4_J2,469.35,w/o EdgeAttn,evaluation
+balanced,cost_mean,M8_A10_R6_J3,346.85,w/o Hierarchy,evaluation
+balanced,cost_mean,M8_A10_R8_J4,817.85,w/o Hierarchy,evaluation
+balanced,cost_mean,M12_A9_R4_J2,615.95,w/o Hierarchy,evaluation
+balanced,cost_mean,M12_A9_R6_J3,543.85,w/o Hierarchy,evaluation
+balanced,cost_mean,M12_A9_R8_J4,1062.2,w/o Graph,evaluation
+balanced,cost_mean,M12_A12_R4_J2,506.6,w/o Heterogeneity,evaluation
+balanced,cost_mean,M12_A12_R6_J3,1005.35,w/o Hierarchy,evaluation
+balanced,cost_mean,M12_A12_R8_J4,1085.3,HCMAGRL,evaluation
+balanced,cost_mean,M12_A15_R4_J2,625.7,w/o Heterogeneity,evaluation
+balanced,cost_mean,M12_A15_R6_J3,778,w/o Hierarchy,evaluation
+balanced,cost_mean,M12_A15_R8_J4,1594,w/o Hierarchy,evaluation
+balanced,steps_mean,M4_A3_R4_J2,66.03,w/o Hierarchy,final training value
+balanced,steps_mean,M4_A3_R6_J3,137.51,w/o Hierarchy,final training value
+balanced,steps_mean,M4_A3_R8_J4,247.13,HCMAGRL,final training value
+balanced,steps_mean,M4_A4_R4_J2,58.125,w/o Graph,final training value
+balanced,steps_mean,M4_A4_R6_J3,153.855,w/o Hierarchy,final training value
+balanced,steps_mean,M4_A4_R8_J4,254.42,HCMAGRL,final training value
+balanced,steps_mean,M4_A5_R4_J2,59.52,w/o Hierarchy,final training value
+balanced,steps_mean,M4_A5_R6_J3,134.67,w/o Hierarchy,final training value
+balanced,steps_mean,M4_A5_R8_J4,250,DDQN,final training value
+balanced,steps_mean,M8_A6_R4_J2,57.49,w/o Graph,final training value
+balanced,steps_mean,M8_A6_R6_J3,166.995,w/o Heterogeneity,final training value
+balanced,steps_mean,M8_A6_R8_J4,253.095,HCMAGRL,final training value
+balanced,steps_mean,M8_A8_R4_J2,70.56,w/o EdgeAttn,final training value
+balanced,steps_mean,M8_A8_R6_J3,170.535,w/o Graph,final training value
+balanced,steps_mean,M8_A8_R8_J4,297.98,w/o Graph,final training value
+balanced,steps_mean,M8_A10_R4_J2,88.325,w/o Graph,final training value
+balanced,steps_mean,M8_A10_R6_J3,135.25,w/o Hierarchy,final training value
+balanced,steps_mean,M8_A10_R8_J4,291.88,HCMAGRL,final training value
+balanced,steps_mean,M12_A9_R4_J2,91.125,w/o Hierarchy,final training value
+balanced,steps_mean,M12_A9_R6_J3,146.055,w/o Hierarchy,final training value
+balanced,steps_mean,M12_A9_R8_J4,263.875,w/o Graph,final training value
+balanced,steps_mean,M12_A12_R4_J2,80.8933,HCMAGRL,final training value
+balanced,steps_mean,M12_A12_R6_J3,145.627,HCMAGRL,final training value
+balanced,steps_mean,M12_A12_R8_J4,245.015,w/o Graph,final training value
+balanced,steps_mean,M12_A15_R4_J2,84.895,w/o Graph,final training value
+balanced,steps_mean,M12_A15_R6_J3,161.313,HCMAGRL,final training value
+balanced,steps_mean,M12_A15_R8_J4,253.96,w/o Graph,final training value
+makespan,makespan_mean,M4_A3_R4_J2,921.767,w/o EdgeAttn,evaluation
+makespan,makespan_mean,M4_A3_R6_J3,1699.47,w/o EdgeAttn,evaluation
+makespan,makespan_mean,M4_A3_R8_J4,3129.15,w/o EdgeAttn,evaluation
+makespan,makespan_mean,M4_A4_R4_J2,902.45,w/o EdgeAttn,evaluation
+makespan,makespan_mean,M4_A4_R6_J3,2168.81,HCMAGRL,evaluation
+makespan,makespan_mean,M4_A4_R8_J4,3581.66,w/o Heterogeneity,evaluation
+makespan,makespan_mean,M4_A5_R4_J2,822.95,HCMAGRL,evaluation
+makespan,makespan_mean,M4_A5_R6_J3,1418.75,HCMAGRL,evaluation
+makespan,makespan_mean,M4_A5_R8_J4,3062.92,w/o EdgeAttn,evaluation
+makespan,makespan_mean,M8_A6_R4_J2,1127.85,HCMAGRL,evaluation
+makespan,makespan_mean,M8_A6_R6_J3,1740.11,w/o Heterogeneity,evaluation
+makespan,makespan_mean,M8_A6_R8_J4,2799.76,w/o EdgeAttn,evaluation
+makespan,makespan_mean,M8_A8_R4_J2,586.433,w/o Graph,evaluation
+makespan,makespan_mean,M8_A8_R6_J3,1999.98,w/o Hierarchy,evaluation
+makespan,makespan_mean,M8_A8_R8_J4,2152.72,w/o EdgeAttn,evaluation
+makespan,makespan_mean,M8_A10_R4_J2,539.183,HCMAGRL,evaluation
+makespan,makespan_mean,M8_A10_R6_J3,884.083,HCMAGRL,evaluation
+makespan,makespan_mean,M8_A10_R8_J4,2033.93,HCMAGRL,evaluation
+makespan,makespan_mean,M12_A9_R4_J2,416.283,w/o EdgeAttn,evaluation
+makespan,makespan_mean,M12_A9_R6_J3,640.442,HCMAGRL,evaluation
+makespan,makespan_mean,M12_A9_R8_J4,1288.6,w/o Hierarchy,evaluation
+makespan,makespan_mean,M12_A12_R4_J2,437.242,HCMAGRL,evaluation
+makespan,makespan_mean,M12_A12_R6_J3,781.6,w/o Heterogeneity,evaluation
+makespan,makespan_mean,M12_A12_R8_J4,1297.62,HCMAGRL,evaluation
+makespan,makespan_mean,M12_A15_R4_J2,530.792,w/o EdgeAttn,evaluation
+makespan,makespan_mean,M12_A15_R6_J3,672.133,w/o Heterogeneity,evaluation
+makespan,makespan_mean,M12_A15_R8_J4,1464.79,HCMAGRL,evaluation
+makespan,cost_mean,M4_A3_R4_J2,212.15,w/o EdgeAttn,evaluation
+makespan,cost_mean,M4_A3_R6_J3,282.7,w/o Hierarchy,evaluation
+makespan,cost_mean,M4_A3_R8_J4,192.35,w/o Graph,evaluation
+makespan,cost_mean,M4_A4_R4_J2,114.25,w/o Heterogeneity,evaluation
+makespan,cost_mean,M4_A4_R6_J3,265.95,w/o Hierarchy,evaluation
+makespan,cost_mean,M4_A4_R8_J4,244.95,w/o EdgeAttn,evaluation
+makespan,cost_mean,M4_A5_R4_J2,207.6,w/o Hierarchy,evaluation
+makespan,cost_mean,M4_A5_R6_J3,121.55,w/o Hierarchy,evaluation
+makespan,cost_mean,M4_A5_R8_J4,559.4,w/o EdgeAttn,evaluation
+makespan,cost_mean,M8_A6_R4_J2,378.4,w/o Hierarchy,evaluation
+makespan,cost_mean,M8_A6_R6_J3,416.75,w/o Hierarchy,evaluation
+makespan,cost_mean,M8_A6_R8_J4,263,w/o Heterogeneity,evaluation
+makespan,cost_mean,M8_A8_R4_J2,576.5,HCMAGRL,evaluation
+makespan,cost_mean,M8_A8_R6_J3,379.9,w/o Hierarchy,evaluation
+makespan,cost_mean,M8_A8_R8_J4,991.35,HCMAGRL,evaluation
+makespan,cost_mean,M8_A10_R4_J2,469.35,w/o EdgeAttn,evaluation
+makespan,cost_mean,M8_A10_R6_J3,346.85,w/o Hierarchy,evaluation
+makespan,cost_mean,M8_A10_R8_J4,817.85,w/o Hierarchy,evaluation
+makespan,cost_mean,M12_A9_R4_J2,615.95,w/o Hierarchy,evaluation
+makespan,cost_mean,M12_A9_R6_J3,543.85,w/o Hierarchy,evaluation
+makespan,cost_mean,M12_A9_R8_J4,1062.2,w/o Graph,evaluation
+makespan,cost_mean,M12_A12_R4_J2,506.6,w/o Heterogeneity,evaluation
+makespan,cost_mean,M12_A12_R6_J3,1005.35,w/o Hierarchy,evaluation
+makespan,cost_mean,M12_A12_R8_J4,1085.3,HCMAGRL,evaluation
+makespan,cost_mean,M12_A15_R4_J2,625.7,w/o Heterogeneity,evaluation
+makespan,cost_mean,M12_A15_R6_J3,778,w/o Hierarchy,evaluation
+makespan,cost_mean,M12_A15_R8_J4,1594,w/o Hierarchy,evaluation
+makespan,steps_mean,M4_A3_R4_J2,66.005,w/o EdgeAttn,final training value
+makespan,steps_mean,M4_A3_R6_J3,136.195,w/o Heterogeneity,final training value
+makespan,steps_mean,M4_A3_R8_J4,246.985,w/o EdgeAttn,final training value
+makespan,steps_mean,M4_A4_R4_J2,58.965,w/o Heterogeneity,final training value
+makespan,steps_mean,M4_A4_R6_J3,155.52,HCMAGRL,final training value
+makespan,steps_mean,M4_A4_R8_J4,253.48,w/o EdgeAttn,final training value
+makespan,steps_mean,M4_A5_R4_J2,59.88,EDQN,final training value
+makespan,steps_mean,M4_A5_R6_J3,135.985,w/o Heterogeneity,final training value
+makespan,steps_mean,M4_A5_R8_J4,250.24,DDQN,final training value
+makespan,steps_mean,M8_A6_R4_J2,58.01,w/o Heterogeneity,final training value
+makespan,steps_mean,M8_A6_R6_J3,166.12,w/o EdgeAttn,final training value
+makespan,steps_mean,M8_A6_R8_J4,252,HCMAGRL,final training value
+makespan,steps_mean,M8_A8_R4_J2,71.99,w/o Hierarchy,final training value
+makespan,steps_mean,M8_A8_R6_J3,169.245,w/o Graph,final training value
+makespan,steps_mean,M8_A8_R8_J4,296.94,SAC,final training value
+makespan,steps_mean,M8_A10_R4_J2,88.635,w/o Graph,final training value
+makespan,steps_mean,M8_A10_R6_J3,137.78,D-DRL,final training value
+makespan,steps_mean,M8_A10_R8_J4,294.88,D-DRL,final training value
+makespan,steps_mean,M12_A9_R4_J2,90.695,w/o Graph,final training value
+makespan,steps_mean,M12_A9_R6_J3,145.21,w/o Heterogeneity,final training value
+makespan,steps_mean,M12_A9_R8_J4,263.42,SAC,final training value
+makespan,steps_mean,M12_A12_R4_J2,81.1667,HCMAGRL,final training value
+makespan,steps_mean,M12_A12_R6_J3,147.22,HCMAGRL,final training value
+makespan,steps_mean,M12_A12_R8_J4,246.96,D-DRL,final training value
+makespan,steps_mean,M12_A15_R4_J2,86.215,w/o EdgeAttn,final training value
+makespan,steps_mean,M12_A15_R6_J3,162.13,w/o Heterogeneity,final training value
+makespan,steps_mean,M12_A15_R8_J4,253.62,D-DRL,final training value

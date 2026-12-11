@@ -1,0 +1,25 @@
+% Icon mode of the opt-paper-scifig skill: one Font Awesome 5 icon per entity,
+% defined once here and used by every schematic that inputs this file after
+% scifig-preamble-v2.tex. Icons from Font Awesome 5 Free (fontawesome5 package;
+% icons CC BY 4.0, font SIL OFL 1.1). One line per entity: colour + icon, and
+% colours only from the Okabe-Ito names of the style contract.
+\usepackage{fontawesome5}
+% shop floor
+\newcommand{\icWorker}{\textcolor{oiorange}{\faUsersCog}}         % workers who mount and dismount modules
+\newcommand{\icCell}{\textcolor{oiblue}{\faCogs}}                 % reconfigurable manufacturing cell
+\newcommand{\icModule}{\textcolor{oipurple}{\faToolbox}}          % module magazine
+\newcommand{\icBuffer}{\textcolor{oigreen}{\faBoxes}}             % operation buffers (waiting jobs)
+% information layer
+\newcommand{\icTerminal}{\textcolor{oiorange}{\faIcon{tablet-alt}}}      % cell terminal where a worker logs a reconfiguration
+\newcommand{\icRecords}{\textcolor{oiorange}{\faDatabase}}        % reconfiguration records
+\newcommand{\icFuzzy}{\textcolor{oiorange}{\faChartArea}}         % fuzzy estimator
+\newcommand{\icMES}{\textcolor{oigray}{\faServer}}                % manufacturing execution system
+\newcommand{\icController}{\textcolor{oigray}{\faMicrochip}}      % cell controllers
+% decision layer
+\newcommand{\icGraph}{\textcolor{oiblue}{\faProjectDiagram}}      % heterogeneous state graph
+\newcommand{\icEncoder}{\textcolor{oiblue}{\faLayerGroup}}        % edge-conditioned encoder
+\newcommand{\icUpper}{\textcolor{oivermilion}{\faIcon{exchange-alt}}}    % upper agent: reconfiguration
+\newcommand{\icLower}{\textcolor{oiblue}{\faTasks}}               % lower agent: dispatching
+\newcommand{\icTrain}{\textcolor{oigray}{\faIcon{sync-alt}}}               % offline training in the simulator
+% the editable copy (build_editable.py) defines \editablebuild to swap the glyphs for outlines
+\ifdefined\editablebuild\input{icons-outline}\fi

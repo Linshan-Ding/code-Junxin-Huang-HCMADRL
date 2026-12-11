@@ -1,0 +1,10 @@
+method,references,runs,trajectories,unfinished,max_residual_single,max_residual_mixed
+HCMAGRL,run_weight_sweep.py:extract_best_metric,135,345000,0,0,4.97e-14
+w/o EdgeAttn,fitted per run,135,270000,0,0,3.73e-14
+w/o Hierarchy,fitted per run,135,270000,0,0,2.93e-14
+w/o Heterogeneity,fitted per run,135,270000,0,0,5.33e-14
+w/o Graph,fitted per run,135,270000,0,0,9.41e-14
+DDQN,fitted per run,135,67500,0,0,1.07e-14
+EDQN,fitted per run,135,67500,0,0,2.13e-14
+SAC,fitted per run,135,67500,0,0,8.88e-15
+D-DRL,fitted per run,135,67500,0,0,9.77e-15
