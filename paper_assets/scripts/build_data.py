@@ -249,7 +249,7 @@ def build_stats(cells: pd.DataFrame) -> None:
     """Mean makespan and cost gaps of HCMAGRL over the 135 settings.
 
     These are the descriptive gaps of Table main_results. The tests of
-    Section 6.7 treat the instance as the unit and use the scalarized
+    Section 5.7 treat the instance as the unit and use the scalarized
     objective, so make_tables.py computes them from budget_aligned.csv.
     """
     key = ["instance_id", "alpha_t"]

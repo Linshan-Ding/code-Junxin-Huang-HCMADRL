@@ -4,8 +4,8 @@
     cd paper_assets && python3 scripts/make_schematics.py
 
 Each source in SOURCES lives in figures/src/ and inputs the style contract
-figures/scifig-preamble-v2.tex and the icon set figures/scifig-icons.tex. For
-each one the script
+figures/scifig-preamble-v2.tex and the vector pictograms of
+figures/scifig-pictograms.tex. For each one the script
 
   1. compiles it with pdflatex in a temporary directory, with SOURCE_DATE_EPOCH
      fixed and no trailer ID, so that an unchanged source gives a

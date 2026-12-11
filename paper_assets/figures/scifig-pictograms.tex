@@ -1,0 +1,285 @@
+% Pictograms of the architecture figure (src/fig-architecture.tex), input after
+% scifig-preamble-v2.tex. Every entity class of the figure is drawn here once,
+% as a TikZ pic, and the figure only places them. All of it is vector TikZ:
+% no font icons, no images.
+%
+% The shop-floor objects follow the drawing of Figure 15
+% (industrial_case/figures/fig_industrial_system.tex): the same materials, the
+% same module block with two clamps, status lamp, tool cart, workpiece cylinder
+% and worker, so that a module or a worker looks the same in both figures. The
+% node symbols of the small state graph are those of Figure 3 (yellow circle =
+% operation, blue square = cell, red diamond = module).
+%
+% Units are millimetres inside every pic. Floor objects have their origin at
+% the centre of their feet, all other pics at their centre.
+
+% ---------- materials, as in Figure 15 ----------
+\definecolor{steel}{RGB}{160,168,178}
+\definecolor{steeldk}{RGB}{86,94,106}
+\definecolor{steellt}{RGB}{236,239,242}
+\definecolor{framec}{RGB}{58,70,84}
+\definecolor{framelt}{RGB}{122,136,152}
+\definecolor{skin}{RGB}{238,196,150}
+\definecolor{plastic}{RGB}{44,48,54}
+% module types (Okabe-Ito); the module being mounted in the figure is type C
+\colorlet{modA}{oiblue}\colorlet{modB}{oigreen}\colorlet{modC}{oipurple}
+\colorlet{opcol}{oiyellow}                 % operations, as the yellow nodes of Figure 3
+
+\tikzset{
+  pcyl/.style={left color=steeldk, right color=steeldk, middle color=steellt},
+  % ---------------------------------------------------------------- shop floor
+  % module: coloured block with two clamps (Figure 15), a white diamond for "module"
+  pics/module/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \fill[#1!70!black, rounded corners=0.35mm] (-2.15,0) rectangle (2.15,3.8);
+    \shade[top color=#1!72!white, bottom color=#1, rounded corners=0.25mm] (-1.95,0.2) rectangle (1.95,3.3);
+    \fill[steeldk] (-1.45,3.8) rectangle (-0.95,4.35);
+    \fill[steeldk] (0.95,3.8) rectangle (1.45,4.35);
+    \fill[white] (0,0.85) -- (0.9,1.75) -- (0,2.65) -- (-0.9,1.75) -- cycle;
+  \end{scope}}},
+  pics/emptyslot/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \draw[#1, dashed, line width=0.4pt, rounded corners=0.35mm] (-2.15,0) rectangle (2.15,3.8);
+  \end{scope}}},
+  % workpiece: steel cylinder with a band in the operation colour (the motor of Figure 15)
+  pics/workpiece/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \shade[pcyl, draw=steeldk, line width=0.2pt] (-1.6,0) rectangle (1.6,3.6);
+    \shade[left color=#1!65!black, right color=#1!65!black, middle color=#1!60!white] (-1.6,1.3) rectangle (1.6,2.38);
+    \fill[steel, draw=steeldk, line width=0.2pt] (0,3.6) ellipse (1.6 and 0.48);
+    \fill[steeldk!55] (0,3.6) ellipse (0.67 and 0.21);
+  \end{scope}}},
+  % cell: gantry with spindle and tool head, work table, status lamp (#1: 0 green, 1 amber)
+  pics/station/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \fill[framec] (-7.2,0) rectangle (-6.4,16.2);
+    \fill[framec] (6.4,0) rectangle (7.2,16.2);
+    \fill[framelt!55] (-7.0,0) rectangle (-6.8,16.2);
+    \fill[framelt!55] (6.6,0) rectangle (6.8,16.2);
+    \shade[top color=framelt, bottom color=framec, rounded corners=0.3mm] (-7.9,16.0) rectangle (7.9,19.0);
+    \shade[pcyl] (-0.95,14.75) rectangle (0.95,16.0);
+    \fill[framec, rounded corners=0.2mm] (-3.0,14.1) rectangle (3.0,14.75);
+    \fill[framec] (-4.9,0) rectangle (-4.2,4.0);
+    \fill[framec] (4.2,0) rectangle (4.9,4.0);
+    \shade[top color=framelt, bottom color=framec, rounded corners=0.2mm] (-5.6,4.0) rectangle (5.6,4.9);
+    % status lamp on the beam: green, amber, red from the bottom, the lit one full
+    \fill[framec] (6.05,19.0) rectangle (6.35,19.5);
+    \foreach \k/\c in {0/oigreen, 1/oiorange, 2/oivermilion} {
+      \ifnum\k=#1 \fill[\c] (5.55,{19.5+0.85*\k}) rectangle (6.85,{20.25+0.85*\k});
+      \else \fill[\c!22!white] (5.55,{19.5+0.85*\k}) rectangle (6.85,{20.25+0.85*\k}); \fi}
+    \fill[framec] (5.55,22.05) rectangle (6.85,22.3);
+  \end{scope}}},
+  % the tool tip under a mounted module (Figure 15); the module itself is \pic{module}
+  pics/tooltip/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \fill[steeldk] (-1.2,0) -- (1.2,0) -- (0.6,-1.2) -- (-0.6,-1.2) -- cycle;
+  \end{scope}}},
+  % tool cart holding modules (Figure 15); modules stand on its top plate at y = 6.6
+  pics/cart/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \shade[top color=gray!14, bottom color=gray!36, rounded corners=0.4mm] (-7.0,1.6) rectangle (7.0,6.0);
+    \draw[framelt, line width=0.3pt, rounded corners=0.4mm] (-7.0,1.6) rectangle (7.0,6.0);
+    \draw[framelt, line width=0.3pt] (-7.0,3.8) -- (7.0,3.8);
+    \fill[framelt] (-1.2,4.75) rectangle (1.2,5.05);
+    \fill[framelt] (-1.2,2.55) rectangle (1.2,2.85);
+    \fill[framec, rounded corners=0.2mm] (-7.4,6.0) rectangle (7.4,6.6);
+    \draw[framec, line width=0.8pt, line cap=round] (-7.4,6.3) -- (-8.3,8.4);
+    \foreach \dx in {-5.3,5.3} {\fill[black!78] (\dx,0.8) circle (0.8);
+                                \fill[gray!45] (\dx,0.8) circle (0.3);}
+  \end{scope}}},
+  % operation buffers: a shelf with one compartment per operation type
+  pics/rack/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \fill[framec] (-8.4,0) rectangle (-7.7,13.6);
+    \fill[framec] (7.7,0) rectangle (8.4,13.6);
+    \foreach \y in {0.9,7.2} {
+      \foreach \x in {-6.0,-2.6,2.6,6.0} \pic at (\x,{\y+0.6}) {workpiece=opcol};
+      \fill[steellt] (-7.7,{\y+0.6}) rectangle (7.7,{\y+2.0});
+      \draw[framelt, line width=0.3pt] (-7.7,{\y+0.6}) rectangle (7.7,{\y+2.0});
+      \draw[framelt, line width=0.3pt] (0,{\y+0.6}) -- (0,{\y+2.0});
+      \shade[top color=framelt, bottom color=framec] (-7.7,\y) rectangle (7.7,{\y+0.6});}
+    \fill[framec] (-8.6,13.3) rectangle (8.6,13.9);
+  \end{scope}}},
+  % worker in overalls and hard hat (Figure 15). #1 = lift: arms raised to the
+  % upper left, carrying a module; #1 = stand: arms down
+  pics/worker/.style={code={\begin{scope}[x=0.72mm, y=0.72mm]
+    \fill[black!80, rounded corners=0.3mm] (-2.5,-0.3) rectangle (-0.3,0.7);
+    \fill[black!80, rounded corners=0.3mm] (0.3,-0.3) rectangle (2.5,0.7);
+    \fill[framec] (-2.0,0.6) rectangle (-0.35,10.2);
+    \fill[framec] (0.35,0.6) rectangle (2.0,10.2);
+    \fill[oiblue!50!black, rounded corners=1.0mm] (-2.9,9.6) rectangle (2.9,19.4);
+    \fill[oiyellow] (-2.9,12.6) rectangle (2.9,13.3);
+    \fill[oiyellow] (-2.9,16.0) rectangle (2.9,16.7);
+    \csname tikzworkerarms@#1\endcsname
+    \fill[skin] (0,21.9) circle (2.0);
+    \fill[oiyellow!85!black] (-2.25,22.3) arc (180:0:2.25) -- cycle;
+    \fill[oiyellow!85!black, rounded corners=0.2mm] (-2.9,22.0) rectangle (2.4,22.55);
+  \end{scope}}},
+  % ---------------------------------------------------------------- information layer
+  % cell terminal: tablet with the order bar (module colour #1), a stopwatch,
+  % a start and a stop button
+  pics/tablet/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \fill[plastic, rounded corners=1.0mm] (-6.6,-4.6) rectangle (6.6,4.6);
+    \shade[top color=white, bottom color=steellt, rounded corners=0.4mm] (-5.8,-3.8) rectangle (5.8,3.8);
+    \fill[#1, rounded corners=0.3mm] (-5.4,2.0) rectangle (5.4,3.4);
+    \fill[white] (-4.4,2.7) -- (-3.9,3.2) -- (-3.4,2.7) -- (-3.9,2.2) -- cycle;
+    \draw[white, line width=0.5pt, line cap=round] (-2.6,2.7) -- (3.8,2.7);
+    \draw[framec, line width=0.5pt, fill=white] (-2.6,-1.0) circle (2.0);
+    \fill[framec] (-3.0,1.0) rectangle (-2.2,1.55);
+    \draw[framec, line width=0.3pt] (-1.2,0.4) -- (-0.8,0.8);
+    \draw[oivermilion, line width=0.6pt, line cap=round] (-2.6,-1.0) -- (-1.5,0.0);
+    \fill[framec] (-2.6,-1.0) circle (0.25);
+    \fill[oigreen] (2.6,0.0) circle (1.05);
+    \fill[white] (2.3,-0.5) -- (2.3,0.5) -- (3.1,0.0) -- cycle;
+    \fill[oivermilion] (2.6,-2.6) circle (1.05);
+    \fill[white] (2.15,-3.05) rectangle (3.05,-2.15);
+  \end{scope}}},
+  % reconfiguration records: database cylinder and a record card (module, cell, duration)
+  pics/records/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \begin{scope}[shift={(-4.6,-3.9)}]
+      \shade[left color=oiorange!45, right color=oiorange!45, middle color=oiorange!8]
+        (-3.0,7.0) -- (-3.0,0) arc (180:360:3.0 and 0.9) -- (3.0,7.0) arc (0:180:3.0 and 0.9) -- cycle;
+      \draw[oiorange!70!black, line width=0.35pt] (-3.0,7.0) -- (-3.0,0) arc (180:360:3.0 and 0.9) -- (3.0,7.0);
+      \draw[oiorange!70!black, line width=0.3pt] (-3.0,2.35) arc (180:360:3.0 and 0.9);
+      \draw[oiorange!70!black, line width=0.3pt] (-3.0,4.7) arc (180:360:3.0 and 0.9);
+      \fill[oiorange!22, draw=oiorange!70!black, line width=0.35pt] (0,7.0) ellipse (3.0 and 0.9);
+    \end{scope}
+    \fill[white, draw=framelt, line width=0.3pt, rounded corners=0.3mm] (-0.4,-4.0) rectangle (8.6,4.0);
+    \foreach \y/\c/\l in {2.4/modA/3.0, 0/modC/2.2, -2.4/modB/2.6} {
+      \fill[\c] (0.4,{\y-0.65}) rectangle (1.7,{\y+0.65});
+      \fill[steel] (2.3,{\y-0.3}) rectangle (3.9,{\y+0.3});
+      \fill[oiorange] (4.5,{\y-0.4}) rectangle ({4.5+\l},{\y+0.4});}
+  \end{scope}}},
+  % maintenance logs: clipboard with the three-point estimate
+  pics/clipboard/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \fill[framelt, rounded corners=0.6mm] (-3.4,-4.5) rectangle (3.4,4.3);
+    \fill[white] (-2.75,-3.85) rectangle (2.75,3.4);
+    \fill[steeldk, rounded corners=0.3mm] (-1.5,3.0) rectangle (1.5,4.8);
+    \draw[steel, line width=0.45pt] (-2.0,2.2) -- (2.0,2.2) (-2.0,1.2) -- (1.2,1.2);
+    \fill[oivermilion!20] (-2.0,-3.0) -- (-0.6,-0.2) -- (2.0,-3.0) -- cycle;
+    \draw[oivermilion, line width=0.5pt] (-2.0,-3.0) -- (-0.6,-0.2) -- (2.0,-3.0);
+    \draw[framec, line width=0.3pt] (-2.4,-3.0) -- (2.4,-3.0);
+  \end{scope}}},
+  % fuzzy estimator: histogram of logged durations with the triangular number on it
+  pics/fuzzyplot/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \fill[white] (-12,-5) rectangle (12,5);
+    \foreach \x/\h in {-9.6/1.4, -7.2/4.0, -4.8/7.2, -2.4/6.0, 0/4.2, 2.4/2.6, 4.8/1.5, 7.2/0.7}
+      \fill[oiorange!40, draw=white, line width=0.3pt] (\x,-5) rectangle ({\x+2.4},{-5+\h});
+    \draw[oivermilion, line width=0.75pt, line join=round] (-10.4,-5) -- (-3.8,3.6) -- (9.6,-5);
+    \draw[framec, line width=0.4pt] (-12,-5) rectangle (12,5);
+    \foreach \x/\lab in {-10.4/\ell, -3.8/m, 9.6/u} {
+      \draw[framec, line width=0.4pt] (\x,-5) -- (\x,-5.6);
+      \node[font=\scriptsize, inner sep=0.5pt, anchor=north] at (\x,-6.25) {$\lab$};}
+  \end{scope}}},
+  % manufacturing execution system: server rack and a dashboard with the cell
+  % lamps (#1: lamp of the middle cell, 0 green or 1 amber) and the buffer levels
+  pics/mes/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \fill[framec, rounded corners=0.5mm] (-11.6,-6.2) rectangle (-3.6,6.2);
+    \foreach \y in {3.4,0.9,-1.6,-4.1} {
+      \shade[top color=steellt, bottom color=steel] (-10.8,\y) rectangle (-4.4,{\y+1.9});
+      \foreach \v in {-10.2,-9.6,-9.0} \draw[steeldk, line width=0.25pt] (\v,{\y+0.4}) -- (\v,{\y+1.5});
+      \fill[oigreen] (-5.3,{\y+0.95}) circle (0.32);}
+    \fill[plastic, rounded corners=0.7mm] (-2.4,-2.6) rectangle (12.0,6.2);
+    \fill[white, rounded corners=0.3mm] (-1.7,-1.9) rectangle (11.3,5.5);
+    \fill[plastic] (3.6,-2.6) -- (5.8,-2.6) -- (6.3,-5.2) -- (3.1,-5.2) -- cycle;
+    \fill[plastic, rounded corners=0.3mm] (1.6,-6.2) rectangle (7.8,-5.2);
+    \foreach \x/\c in {0.4/oigreen, 2.4/oiorange, 4.4/oigreen}
+      \fill[\c] (\x,4.1) circle (0.7);
+    \ifnum#1=0 \fill[oigreen] (2.4,4.1) circle (0.7); \fi
+    \foreach \x/\h in {6.6/2.2, 8.0/4.4, 9.4/3.2} {
+      \fill[steellt] (\x,-1.2) rectangle ({\x+1.0},4.8);
+      \fill[opcol!80!black] (\x,-1.2) rectangle ({\x+1.0},{-1.2+\h});}
+    \foreach \y/\a/\b in {1.6/-0.6/3.2, 0.0/0.6/4.8} {
+      \fill[framelt] (\a,{\y-0.35}) rectangle (\b,{\y+0.35});}
+  \end{scope}}},
+  % cell controllers: PLC on a DIN rail
+  pics/plc/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \shade[top color=steellt, bottom color=steel] (-9.0,-0.7) rectangle (9.0,0.7);
+    \fill[framec, rounded corners=0.3mm] (-8.4,-4.4) rectangle (-3.6,4.4);
+    \fill[oisky!45] (-7.7,1.4) rectangle (-4.3,3.4);
+    \fill[oigreen] (-7.3,-0.9) circle (0.33);
+    \fill[oiorange] (-6.2,-0.9) circle (0.33);
+    \foreach \x in {-3.2,0.2,3.6} {
+      \fill[steellt, draw=framelt, line width=0.3pt, rounded corners=0.3mm] (\x,-4.4) rectangle ({\x+3.1},4.4);
+      \foreach \yy in {3.5,-3.5} \foreach \dx in {0.75,1.55,2.35}
+        \fill[steeldk] ({\x+\dx},\yy) circle (0.28);
+      \fill[oigreen] ({\x+0.9},1.6) circle (0.3);
+      \fill[oigreen] ({\x+0.9},0.5) circle (0.3);
+      \fill[oiorange] ({\x+0.9},-0.6) circle (0.3);
+      \draw[steel, line width=0.3pt] ({\x+1.7},1.6) -- ({\x+2.6},1.6) ({\x+1.7},0.5) -- ({\x+2.6},0.5) ({\x+1.7},-0.6) -- ({\x+2.6},-0.6);}
+  \end{scope}}},
+  % ---------------------------------------------------------------- decision layer
+  % heterogeneous state graph in the node symbols of Figure 3; the cell-module
+  % edge on the right carries a triangular fuzzy time
+  pics/stategraph/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \coordinate (sg-o1) at (-8,4.2); \coordinate (sg-o2) at (0,4.2); \coordinate (sg-o3) at (8,4.2);
+    \coordinate (sg-c1) at (-4.5,-0.4); \coordinate (sg-c2) at (4.5,-0.4);
+    \coordinate (sg-a1) at (-4.5,-5.0); \coordinate (sg-a2) at (4.5,-5.0);
+    \draw[oiblue, line width=0.4pt, dash pattern=on 1pt off 0.8pt] (sg-o1) -- (sg-c1) (sg-o2) -- (sg-c1) (sg-o2) -- (sg-c2) (sg-o3) -- (sg-c2);
+    \draw[oivermilion, line width=0.4pt, dash pattern=on 1pt off 0.8pt] (sg-o1) -- (sg-a1) (sg-o3) -- (sg-a2);
+    \draw[oivermilion!80!black, line width=0.6pt] (sg-c1) -- (sg-a1) (sg-c2) -- (sg-a2) (sg-c1) -- (sg-a2);
+    \draw[oigray, line width=0.5pt, -{Stealth[length=1.1mm]}] ($(sg-o1)+(1.6,0)$) -- ($(sg-o2)+(-1.6,0)$);
+    \foreach \p in {sg-o1,sg-o2,sg-o3} \fill[oiyellow!45, draw=oiorange!80!black, line width=0.4pt] (\p) circle (1.45);
+    \foreach \p in {sg-c1,sg-c2} \fill[oisky!30, draw=oiblue, line width=0.45pt, rounded corners=0.4mm] ($(\p)+(-1.45,-1.45)$) rectangle ($(\p)+(1.45,1.45)$);
+    \foreach \p in {sg-a1,sg-a2} \fill[oivermilion!22, draw=oivermilion!80!black, line width=0.45pt] ($(\p)+(0,1.9)$) -- ($(\p)+(1.9,0)$) -- ($(\p)+(0,-1.9)$) -- ($(\p)+(-1.9,0)$) -- cycle;
+    \fill[oiorange!45] (6.0,-3.2) -- (7.15,-1.4) -- (8.3,-3.2) -- cycle;
+    \draw[oiorange!80!black, line width=0.4pt] (6.0,-3.2) -- (7.15,-1.4) -- (8.3,-3.2);
+  \end{scope}}},
+  % edge-conditioned encoder: a small network; the triangle (edge feature)
+  % enters between its layers
+  pics/encoder/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \foreach \a in {-2.8,0,2.8} \foreach \b in {-4.2,-1.4,1.4,4.2} \draw[oigray!70, line width=0.2pt] (-5.6,\a) -- (0,\b);
+    \foreach \b in {-4.2,-1.4,1.4,4.2} \foreach \c in {-2.8,0,2.8} \draw[oigray!70, line width=0.2pt] (0,\b) -- (5.6,\c);
+    \foreach \a in {-2.8,0,2.8} \fill[oisky!40, draw=oiblue, line width=0.35pt] (-5.6,\a) circle (0.85);
+    \foreach \b in {-4.2,-1.4,1.4,4.2} \fill[oisky!40, draw=oiblue, line width=0.35pt] (0,\b) circle (0.85);
+    \foreach \c in {-2.8,0,2.8} \fill[oiblue!70, draw=oiblue, line width=0.35pt] (5.6,\c) circle (0.85);
+    \fill[oiorange!45] (-9.9,-1.1) -- (-8.75,0.7) -- (-7.6,-1.1) -- cycle;
+    \draw[oiorange!80!black, line width=0.4pt] (-9.9,-1.1) -- (-8.75,0.7) -- (-7.6,-1.1);
+    \draw[oiorange!80!black, line width=0.45pt, -{Stealth[length=0.9mm]}] (-8.75,-1.6) .. controls (-8.6,-4.8) and (-4.8,-4.6) .. (-2.8,-2.6);
+  \end{scope}}},
+  % agent: head with visor and antenna, body in the agent colour #1; the emblem
+  % on its chest is placed by the figure at (0,-3.3)
+  pics/agent/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \fill[#1!80!black, rounded corners=1.2mm] (-3.9,-6.0) rectangle (3.9,-0.2);
+    \fill[framec] (-0.9,-0.4) rectangle (0.9,0.6);
+    \fill[framec, rounded corners=0.2mm] (-4.1,2.0) rectangle (-3.3,4.0);
+    \fill[framec, rounded corners=0.2mm] (3.3,2.0) rectangle (4.1,4.0);
+    \shade[top color=#1!55!white, bottom color=#1, rounded corners=1.2mm] (-3.5,0.5) rectangle (3.5,5.9);
+    \fill[white, rounded corners=0.8mm] (-2.6,1.8) rectangle (2.6,4.5);
+    \fill[#1!70!black] (-1.15,3.15) circle (0.5);
+    \fill[#1!70!black] (1.15,3.15) circle (0.5);
+    \draw[framec, line width=0.5pt] (0,5.9) -- (0,7.0);
+    \fill[#1] (0,7.3) circle (0.5);
+  \end{scope}}},
+  % offline training: simulator screen with a schedule, the training loop and a
+  % closed learning-curve inset
+  pics/simulator/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \fill[plastic, rounded corners=0.7mm] (-10.4,-3.3) rectangle (3.6,5.7);
+    \fill[white, rounded corners=0.3mm] (-9.7,-2.6) rectangle (2.9,5.0);
+    \fill[plastic] (-4.6,-3.3) -- (-2.2,-3.3) -- (-1.8,-5.2) -- (-5.0,-5.2) -- cycle;
+    \fill[plastic, rounded corners=0.3mm] (-6.6,-5.9) rectangle (-0.2,-5.2);
+    \foreach \y/\bars in {3.4/{-8.9/-4.9/modA, -4.5/0.3/modB}, 1.2/{-8.9/-6.3/modC, -5.9/-2.1/steel, -1.7/2.1/modA}, -1.0/{-7.9/-2.7/modB, -2.3/1.7/modC}}
+      \foreach \a/\b/\c in \bars \fill[\c] (\a,{\y-0.75}) rectangle (\b,{\y+0.75});
+    \fill[white] (5.0,-5.9) rectangle (11.6,1.1);
+    \draw[oiblue, line width=0.6pt, line join=round] (5.4,-5.1) .. controls (6.4,-2.4) and (7.4,-1.0) .. (11.2,-0.4);
+    \draw[framec, line width=0.4pt] (5.0,-5.9) rectangle (11.6,1.1);
+    \draw[oigray, line width=0.7pt, -{Stealth[length=1.2mm]}] (9.9,3.4) arc (-30:250:1.75);
+  \end{scope}}},
+  % ---------------------------------------------------------------- annotations
+  pics/clock/.style={code={\begin{scope}[x=1mm, y=1mm]
+    \draw[framec, fill=white, line width=0.45pt] (0,0) circle (1.5);
+    \draw[framec, line width=0.5pt, line cap=round] (0,0) -- (0,1.0) (0,0) -- (0.75,0);
+  \end{scope}}},
+  % numbered badge of a contribution (Section 1)
+  badge/.style={circle, fill=oiorange, draw=framec, line width=0.4pt, inner sep=0pt,
+                minimum size=3.6mm, font=\scriptsize\bfseries, text=black},
+  % ticket on a decision line: white card with a stripe in the colour #1
+  ticket/.style={draw=framec, fill=white, line width=0.4pt, rounded corners=0.8pt,
+                 font=\scriptsize, align=center, inner sep=1.3pt, inner xsep=1.6pt,
+                 path picture={\fill[#1] (path picture bounding box.south west)
+                                 rectangle ([xshift=1.1mm]path picture bounding box.north west);}},
+}
+% text of a ticket, kept clear of its stripe
+\newcommand{\tickettext}[1]{\begin{tabular}{@{\hspace{1.3mm}}c@{}}#1\end{tabular}}
+% arm poses of the worker
+\expandafter\def\csname tikzworkerarms@lift\endcsname{%
+  \draw[oiblue!50!black, line width=2.45pt, line cap=round] (-2.0,18.4) -- (-5.0,21.2);
+  \draw[oiblue!50!black, line width=2.45pt, line cap=round] (2.0,18.4) -- (-2.2,22.4);}
+\expandafter\def\csname tikzworkerarms@stand\endcsname{%
+  \draw[oiblue!50!black, line width=2.45pt, line cap=round] (-2.3,18.4) -- (-3.1,11.6);
+  \draw[oiblue!50!black, line width=2.45pt, line cap=round] (2.3,18.4) -- (3.1,11.6);
+  \fill[skin] (-3.15,10.9) circle (0.75);
+  \fill[skin] (3.15,10.9) circle (0.75);}
