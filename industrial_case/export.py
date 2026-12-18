@@ -36,7 +36,7 @@ FIGURE_LABEL = {"HCMAGRL": "HCMAGRL", "Flat": "w/o Hierarchy", "MLP": "w/o Graph
 PRODUCT_COLORS = ["#0072B2", "#E69F00", "#009E73", "#CC79A7"]   # motor types A-D, also in Figure 15
 MULTIPLIERS = [0.5, 1, 2]
 # The two schedules of Figure 17, fixed before the results were seen.
-GANTT_PANELS = (("(a) HCMAGRL", "HCMAGRL", 42), ("(b) Two-stage construction", "TwoStage", -1))
+GANTT_PANELS = (("(a) HCMAGRL", "HCMAGRL", 42), ("(b) Two-stage heuristic", "TwoStage", -1))
 MM = 1 / 25.4
 SCHEMATIC = Path(__file__).resolve().parent / "figures" / "fig_industrial_system.tex"
 REVISION_COLOR = None   # e.g. "blue": colour the exported tables, captions and figure text as revised
@@ -99,7 +99,7 @@ def source_tables(paper):
     rows = [" & ".join([label, product, str(q), *map(str, times)]) + r" \\" for label, product, q, times in
             zip(PUBLISHED["product_labels"], PUBLISHED["products"], PUBLISHED["demand"], PUBLISHED["processing"])]
     tex(paper / "tables/industrial_case.tex", float_open("table") + r"""
-\caption{Literature-reported motor-case data. Processing times retain the source time-unit.}
+\caption{Motor case data reported in the literature. Processing times are given in the source time unit.}
 \label{tab:industrial-data}
 \small
 \begin{tabular}{llrrrrrr}\toprule
@@ -108,9 +108,9 @@ Type & Motor model & Quantity & S1 & S2 & S3 & S4 & S5\\\midrule
 \bottomrule\end{tabular}
 \par\smallskip\raggedright\footnotesize
 Published: product identities, quantities and processing times (Zhao et al., 2026, Section 5 and Table 3).
-Derived: additive installation/removal costs fitted to their Table 1.
+Derived: additive mounting and dismounting costs fitted to their Table 1.
 Assumed: station-specific logical modules, equal station cost shares, empty initial cells,
-unlimited buffers and triangular installation/removal times.
+unlimited buffers and triangular mounting and dismounting times.
 \end{table}
 """)
     lines = []
@@ -119,7 +119,7 @@ unlimited buffers and triangular installation/removal times.
         fitted = " & ".join(f"{0 if r == s else info['cost_removal_line'][r]+info['cost_installation_line'][s]:.3f}" for s in range(4))
         lines.append(f"{'ABCD'[r]} & {raw} & {fitted}" + r" \\")
     tex(paper / "tables/industrial_cost_fit.tex", float_open("table") + r"""
-\caption{Published and reconstructed line-level switching costs (thousand CNY). The diagonal is zero because no reconfiguration is performed.}
+\caption{Published and reconstructed line-level reconfiguration costs (thousand CNY). The diagonal is zero because no reconfiguration is performed.}
 \label{tab:industrial-cost-fit}\small
 \begin{tabular}{lrrrrrrrr}\toprule
 &\multicolumn{4}{c}{Published destination}&\multicolumn{4}{c}{Additive approximation}\\
@@ -133,7 +133,7 @@ From & A & B & C & D & A & B & C & D\\\midrule
 \caption{Reconstructed module parameters. Times are assumed triangular numbers in the source time unit, and costs are derived values in CNY.}
 \label{tab:industrial-modules}\small
 \begin{tabular}{llrrrr}\toprule
-Cell & Type & Installation time & Removal time & Install cost & Remove cost\\\midrule
+Cell & Type & Mounting time & Dismounting time & Mounting cost & Dismounting cost\\\midrule
 """ + "\n".join(module_lines) + r"""\bottomrule\end{tabular}\end{table}""")
     return info
 
@@ -153,23 +153,23 @@ def comparison_table(paper, summary):
         rows.append(" & ".join([TABLE_LABEL[row["method"]], f"{row['feasible']}/{row['attempted']}", fmt(row, "makespan"),
                                  fmt(row, "cost"), fmt(row, "reconfigurations"), fmt(row, "hv"), fmt(row, "runtime_seconds")]) + r" \\")
     tex(paper / "tables/industrial_results.tex", float_open("table") + r"""
-\caption{Results on the motor-assembly case. Objectives and change counts are reported at equal weights, and the hypervolume (HV) is computed over the five-weight portfolio of each seed.}
+\caption{Results on the motor assembly case. Objectives and reconfiguration counts are reported at equal preference weights, and the hypervolume (HV) is computed over the five policies of each seed.}
 \label{tab:industrial-results}\small
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{llrrrrr}\toprule
-Method & Feasible & Makespan & Cost (CNY) & Changes & HV & Exec. (s)\\\midrule
+Method & Feasible & Makespan & Cost (CNY) & Reconfig. & HV & Exec. (s)\\\midrule
 """ + "\n".join(rows) + r"""
 \bottomrule\end{tabular}
 \par\smallskip\raggedright\footnotesize
 Mean $\pm$ sample SD over independent training or search seeds. Deterministic rules appear once.
 Objective means include feasible schedules only, with the denominator reported explicitly.
-Initial installations are excluded from the change count but included in time and cost.
+Initial mountings are excluded from the reconfiguration count but included in time and cost.
 \end{table}
 """)
     rows = [" & ".join([TABLE_LABEL[r["method"]], fmt(r, "offline_seconds"), fmt(r, "runtime_seconds"),
                          fmt(r, "original_matrix_cost")]) + r" \\" for r in summary]
     tex(paper / "tables/industrial_runtime.tex", float_open("table") + r"""
-\caption{Computation time and cost-model sensitivity on the motor-assembly case. Offline time covers an entire preference portfolio, and execution time measures one greedy rollout or one rule decoding.}
+\caption{Computation time and sensitivity to the cost model on the motor assembly case. Offline time covers the five policies of one seed, and execution time measures one greedy rollout or one rule decoding.}
 \label{tab:industrial-runtime}\small
 \begin{tabular}{lrrr}\toprule
 Method & Offline/search (s) & Execution (s) & Original-matrix cost (CNY)\\\midrule
@@ -218,7 +218,7 @@ def performance_figure(paper, fronts, replay):
             b.plot(MULTIPLIERS, replay[method], color=COLORS[method], lw=1.0, marker=MARKERS[method],
                    markersize=4.2, markerfacecolor="none", markeredgecolor=COLORS[method],
                    markeredgewidth=0.9, label=FIGURE_LABEL[method])
-    b.set(xlabel="Installation and removal time multiplier", ylabel="Replayed makespan",
+    b.set(xlabel="Mounting and dismounting time multiplier", ylabel="Replayed makespan",
           xticks=MULTIPLIERS, xticklabels=["0.5", "1", "2"])
     b.set_title("(b) Fixed-order replay", loc="left")
     handles, labels = b.get_legend_handles_labels()
@@ -255,8 +255,8 @@ def gantt_figure(paper, schedules):
     axes[-1].set_xlabel("Time (source time unit)")
     handles = [Patch(facecolor=c, edgecolor="#555555", linewidth=.25, label=l)
                for c, l in zip(PRODUCT_COLORS, "ABCD")]
-    handles += [Patch(facecolor="#AAAAAA", edgecolor="#555555", linewidth=.25, label="Installation"),
-                Patch(facecolor="white", edgecolor="#555555", linewidth=.25, hatch="////", label="Removal")]
+    handles += [Patch(facecolor="#AAAAAA", edgecolor="#555555", linewidth=.25, label="Mounting"),
+                Patch(facecolor="white", edgecolor="#555555", linewidth=.25, hatch="////", label="Dismounting")]
     fig.legend(handles=handles, loc="lower center", ncol=6, frameon=False)
     save_figure(fig, paper, "fig_industrial_gantt")
 
@@ -333,11 +333,11 @@ Figure~\ref{fig:industrial-performance} reports the observed objective trade-off
 the fixed-order sensitivity. Figure~\ref{fig:industrial-gantt} shows the prespecified schedules.
 """ + float_open("figure") + r"""
 \includegraphics{figures/fig_industrial_performance.pdf}
-\caption{Objective trade-offs on the motor-assembly case. (a) Pooled non-dominated points of every method over the five preference weights and the seeds. (b) Makespan of each schedule at equal weights, replayed with the operation sequence of every station fixed, under installation and removal times scaled by $0.5$, $1$ and $2$. The replay varies assumed durations and is not a test of robustness to operator variability.}
+\caption{Objective trade-offs on the motor assembly case. (a) Pooled non-dominated points of every method over the five preference weights and the seeds. (b) Makespan of each schedule at $\alpha_t = 0.5$, replayed with the operation sequence of every station fixed, under mounting and dismounting times scaled by $0.5$, $1$ and $2$. The replay varies assumed durations and is not a test of robustness to worker variability.}
 \label{fig:industrial-performance}\end{figure}
 """ + float_open("figure") + r"""
 \includegraphics{figures/fig_industrial_gantt.pdf}
-\caption{Schedules at equal weights on the motor-assembly case, HCMAGRL with seed $42$ and the deterministic two-stage construction, both fixed before the results were seen. Colors are the four motor types, gray spans are installations, hatched spans are removals and unfilled spans are idle time.}
+\caption{Schedules at $\alpha_t = 0.5$ on the motor assembly case, HCMAGRL with seed $42$ and the deterministic two-stage heuristic, both fixed before the results were seen. Colors are the four motor types, gray bars denote mounting, hatched bars denote dismounting and unfilled intervals denote idle time.}
 \label{fig:industrial-gantt}\end{figure}
 """)
         ours = next(r for r in summary if r["method"] == "HCMAGRL")
@@ -352,7 +352,7 @@ the fixed-order sensitivity. Figure~\ref{fig:industrial-gantt} shows the prespec
                        "Negative values indicate reductions, and the reported feasibility counts must be read alongside them.")
         original_rank = sorted([r for r in summary if r["cost_mean"] is not None], key=lambda r: r["original_matrix_cost_mean"])
         fitted_rank = sorted([r for r in summary if r["cost_mean"] is not None], key=lambda r: r["cost_mean"])
-        finding += " The ordering of balanced-preference mean costs " + ("is unchanged" if [r["method"] for r in original_rank] == [r["method"] for r in fitted_rank] else "changes") + " when the published switching matrix is used for post-hoc accounting."
+        finding += " The ordering of balanced-preference mean costs " + ("is unchanged" if [r["method"] for r in original_rank] == [r["method"] for r in fitted_rank] else "changes") + " when the published reconfiguration cost matrix is used for post-hoc accounting."
         tex(paper / "tables/industrial_findings.tex", finding)
         destination = ROOT / "paper_assets/figures/data/industrial"
         destination.mkdir(parents=True, exist_ok=True)

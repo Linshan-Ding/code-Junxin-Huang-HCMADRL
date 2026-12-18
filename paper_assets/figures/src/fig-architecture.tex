@@ -133,7 +133,7 @@
 \fill (99,\yC) circle (0.45);
 % decisions leave the layer to the side that executes them
 % (a ticket is a stroked card, so each line stops at it and starts again behind it)
-\node[ticket=modC] (tk1) at (43,\yC) {\tickettext{order\\$(m,\alpha)$}};
+\node[ticket=modC] (tk1) at (43,\yC) {\tickettext{task\\$(m,\alpha)$}};
 \draw[line width=0.9pt] (up.west) -- (tk1.east);
 \draw[main] (tk1.west) -- (term.east);
 \node[ticket=opcol] (tk2) at (107.5,\yD) {\tickettext{dispatch $(m',o)$}};
@@ -141,7 +141,7 @@
 \draw[main] (tk2.east) -- (ctl.west);
 % back to the floor: the terminal and the workers, the bus and the cells
 \draw[wtime, {Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}] (term.south) -- (\xL,-114.4);
-\node[lbl, anchor=west] at (25,-97) {order shown,\\times logged};
+\node[lbl, anchor=west] at (25,-97) {task shown,\\times logged};
 \draw[line width=0.9pt] (ctl.south) -- (\xR,\yBus);
 \draw[line width=0.9pt] (72,\yBus) -- (146,\yBus);
 \foreach \x in {72,121,146} \draw[main] (\x,\yBus) -- (\x,{\yF+19});

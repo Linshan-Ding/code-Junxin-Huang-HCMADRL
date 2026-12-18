@@ -340,14 +340,14 @@ HCMAGRL versus & $\Delta$ (\%) & Better & $p$ & $\Delta$ (\%) & Better & $p$ &
 \midrule
 """ + "\n".join(rows[:-1]) + r"""
 \bottomrule
-\multicolumn{10}{l}{\footnotesize $\Delta$ is the median over the 27 instances of the
- geometric mean over the five weights of the ratio of $F$ of HCMAGRL} \\
-\multicolumn{10}{l}{\footnotesize to $F$ of the compared method, minus one, so negative
- values favor HCMAGRL. Better counts the instances out of 27} \\
-\multicolumn{10}{l}{\footnotesize in which HCMAGRL has the lower $F$. The $p$ values come
- from exact Wilcoxon signed-rank tests, Holm-corrected within} \\
-\multicolumn{10}{l}{\footnotesize each family. $^{*}p<0.05$, $^{**}p<0.01$,
- $^{***}p<0.001$.} \\
+\multicolumn{10}{l}{\footnotesize For each instance, the ratio of the $F$ of HCMAGRL to that
+ of the compared method is averaged geometrically} \\
+\multicolumn{10}{l}{\footnotesize over the five weights. $\Delta$ is the median of this mean
+ over the 27 instances, minus one, so negative values} \\
+\multicolumn{10}{l}{\footnotesize favor HCMAGRL. Better counts the instances out of 27 in
+ which HCMAGRL has the lower $F$. The $p$ values come} \\
+\multicolumn{10}{l}{\footnotesize from exact Wilcoxon signed-rank tests, Holm-corrected
+ within each family. $^{*}p<0.05$, $^{**}p<0.01$, $^{***}p<0.001$.} \\
 \end{tabular}""")
     write(TABLES / "statistics.tex", body)
 
