@@ -202,14 +202,15 @@
       \draw[steel, line width=0.3pt] ({\x+1.7},1.6) -- ({\x+2.6},1.6) ({\x+1.7},0.5) -- ({\x+2.6},0.5) ({\x+1.7},-0.6) -- ({\x+2.6},-0.6);}
   \end{scope}}},
   % ---------------------------------------------------------------- decision layer
-  % heterogeneous state graph in the node symbols of Figure 3; the cell-module
-  % edge on the right carries a triangular fuzzy time
+  % heterogeneous state graph in the node symbols and relation line styles of
+  % Figure 3 (capability dotted); the cell-module edge on the right carries a
+  % triangular fuzzy time
   pics/stategraph/.style={code={\begin{scope}[x=1mm, y=1mm]
     \coordinate (sg-o1) at (-8,4.2); \coordinate (sg-o2) at (0,4.2); \coordinate (sg-o3) at (8,4.2);
     \coordinate (sg-c1) at (-4.5,-0.4); \coordinate (sg-c2) at (4.5,-0.4);
     \coordinate (sg-a1) at (-4.5,-5.0); \coordinate (sg-a2) at (4.5,-5.0);
     \draw[oiblue, line width=0.4pt, dash pattern=on 1pt off 0.8pt] (sg-o1) -- (sg-c1) (sg-o2) -- (sg-c1) (sg-o2) -- (sg-c2) (sg-o3) -- (sg-c2);
-    \draw[oivermilion, line width=0.4pt, dash pattern=on 1pt off 0.8pt] (sg-o1) -- (sg-a1) (sg-o3) -- (sg-a2);
+    \draw[oivermilion, line width=0.7pt, dash pattern=on 0.05pt off 1.05pt, line cap=round] (sg-o1) -- (sg-a1) (sg-o3) -- (sg-a2);
     \draw[oivermilion!80!black, line width=0.6pt] (sg-c1) -- (sg-a1) (sg-c2) -- (sg-a2) (sg-c1) -- (sg-a2);
     \draw[oigray, line width=0.5pt, -{Stealth[length=1.1mm]}] ($(sg-o1)+(1.6,0)$) -- ($(sg-o2)+(-1.6,0)$);
     \foreach \p in {sg-o1,sg-o2,sg-o3} \fill[oiyellow!45, draw=oiorange!80!black, line width=0.4pt] (\p) circle (1.45);

@@ -18,12 +18,18 @@ The paper includes these PDFs at their natural size, so the width set in the
 source is the printed width and must not exceed the text width (164.6 mm).
 The manuscript is the sibling checkout by default, or $HCMAGRL_PAPER.
 
+The sources are Figure 2 (fig-architecture), Figure 3 (fig-hetero-graph),
+Figure 4 (fig-action-sets), Figure 5 (fig-hmagrl-framework) and Figure 6
+(fig-edge-attention). Figures 3 to 6 replace the earlier Visio exports
+fig-{graph-state,action-mask,framework,attention}.pdf, which stay in the
+manuscript repository unreferenced and are never overwritten, because the new
+sources carry other names.
+
 Figure 15 is not built here. It is compiled from
 industrial_case/figures/fig_industrial_system.tex by make_industrial_figures.py
-and keeps the older style file figures/scifig-preamble.tex, which the TikZ
-drafts figures/src/fig-{framework,graph-state,action-mask,attention}.tex also
-use. Those drafts are kept for reference, and the paper prints the Visio
-exports of the same figures.
+and keeps the older style file figures/scifig-preamble.tex, which the early
+TikZ drafts figures/src/fig-{framework,graph-state,action-mask,attention}.tex
+also use. Those drafts are kept for reference only and are not built.
 """
 from __future__ import annotations
 
@@ -40,7 +46,9 @@ FIGURES = ASSETS / "figures"
 PROOFS = FIGURES / "_proofs"
 PAPER = Path(os.environ.get("HCMAGRL_PAPER", ROOT.parent / "Junxin_Huang_HCMAGRL_RMS_FRT")).resolve()
 
-SOURCES = ["fig-architecture"]          # figures/src/<name>.tex -> <paper>/figures/<name>.pdf
+# figures/src/<name>.tex -> <paper>/figures/<name>.pdf, in the order of the paper
+SOURCES = ["fig-architecture", "fig-hetero-graph", "fig-action-sets",
+           "fig-hmagrl-framework", "fig-edge-attention"]
 TEXT_WIDTH_MM = 164.6                   # \textwidth of the cas-sc layout (468.33 pt)
 EPOCH = "1767225600"                    # 2026-01-01 00:00 UTC, fixed PDF dates
 

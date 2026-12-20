@@ -87,10 +87,11 @@ PyCharm 可直接右键上述脚本运行，参数留空，解释器使用本机
                 └── figures/src/plot_*.py  → 论文仓库 figures/*.pdf
                                           → 本目录 figures/_proofs/*.png
 
-figures/src/fig-architecture.tex + figures/scifig-preamble-v2.tex + figures/scifig-pictograms.tex
+figures/src/fig-{architecture,hetero-graph,action-sets,hmagrl-framework,edge-attention}.tex
+  + figures/scifig-preamble-v2.tex + figures/scifig-pictograms.tex
     └── scripts/make_schematics.py → pdflatex → figures/figcheck.py
-          ├── 论文仓库 figures/fig-architecture.pdf
-          └── 本目录 figures/_proofs/fig-architecture{,.check}.png
+          ├── 论文仓库 figures/<同名>.pdf（图 2 至图 6）
+          └── 本目录 figures/_proofs/<同名>{,.check}.png
 
 论文仓库 main.tex + 生成产物
     └── latexmk → main.pdf、main.log
@@ -107,7 +108,7 @@ figures/src/fig-architecture.tex + figures/scifig-preamble-v2.tex + figures/scif
 | [scripts/recover_industrial_plots.py](scripts/recover_industrial_plots.py) | 论文仓库指定历史版本中审计导出的 `fig_industrial_performance.pdf` 与 `fig_industrial_gantt.pdf` | 写入本目录 `figures/data/industrial/plotted.json`；核对不通过时不写出 |
 | [scripts/make_submission.py](scripts/make_submission.py) | 论文仓库 `submission.yaml`（作者信息唯一来源）、`main.tex` 的标题、`cas-refs.bib`、本目录 `templates/*.tpl.tex` | 覆盖论文仓库 `submission/{Title_Page,Cover_Letter}.{tex,pdf}` 与 `frontmatter-authors.tex`（`main.tex` 输入的作者块；`anonymous: true` 时为空）；`declarations.title_page_sentence: false` 时投稿信省去“另附标题页”一句，匿名投稿始终保留；投稿信正文两段，第一段依次写研究问题（`problem`）、本刊近作及其缺口（`fit_topic`、`fit_citekeys`、`fit_gap`）和本文在问题与方法上的不同（`idea`），第二段只写与哪些方法对比并胜出（`result`），`fit_close` 与 `significance` 留空时省略 |
 | `figures/src/plot_*.py` | 本目录的聚合 CSV；部分示例数值直接定义在绘图脚本中 | 覆盖论文仓库同名 PDF，以及本目录 `figures/_proofs/` 中的 PNG |
-| [scripts/make_schematics.py](scripts/make_schematics.py) | `figures/src/fig-architecture.tex`、`figures/scifig-preamble-v2.tex`、`figures/scifig-pictograms.tex` | 在临时目录编译（固定 `SOURCE_DATE_EPOCH`、去掉 PDF 尾部 ID，源码不变则 PDF 逐字节相同），`figures/figcheck.py` 零 FAIL 零 note 且宽度不超过版心 164.6 mm 才放行；覆盖论文仓库 `figures/fig-architecture.pdf`，目检稿写入本目录 `figures/_proofs/` |
+| [scripts/make_schematics.py](scripts/make_schematics.py) | `figures/src/` 下图 2 至图 6 的五个源码（`fig-architecture`、`fig-hetero-graph`、`fig-action-sets`、`fig-hmagrl-framework`、`fig-edge-attention`）、`figures/scifig-preamble-v2.tex`、`figures/scifig-pictograms.tex` | 在临时目录逐个编译（固定 `SOURCE_DATE_EPOCH`、去掉 PDF 尾部 ID，源码不变则 PDF 逐字节相同），`figures/figcheck.py` 零 FAIL 零 note 且宽度不超过版心 164.6 mm 才放行；覆盖论文仓库 `figures/` 下的同名 PDF，目检稿写入本目录 `figures/_proofs/` |
 | [scripts/check.py](scripts/check.py) | 论文源码、图文件、参考文献、最新 `main.log`，以及 `submission.yaml` 与生成的投稿件 | 打印 15 项检查结果（一致性、投稿硬性限制、双盲匿名、投稿包一致性），不修改稿件 |
 
 输入数据主要包括：
@@ -198,7 +199,7 @@ PDF 写入 `$env:HCMAGRL_PAPER\figures`，PNG 目检稿写入本目录 `figures/
 if ($LASTEXITCODE -ne 0) { throw '示意图编译或 figcheck 未通过，见 figures/_proofs/*.check.png。' }
 ```
 
-论文中由本目录 TikZ 源码生成的示意图只有图 2 系统架构图（`fig-architecture`）和图 15 工业产线图（`fig_industrial_system`，由 `make_industrial_figures.py` 编译）。图 3、4、5、6（`fig-graph-state`、`fig-action-mask`、`fig-framework`、`fig-attention`）是 Visio 导出的 PDF，直接存放在论文仓库；`figures/src/` 下同名的 `.tex` 是早期 TikZ 草稿，论文不使用，不要编译后复制过去，否则会覆盖 Visio 导出图。
+论文中的示意图都由本目录的 TikZ 源码生成：图 2 至图 6（`fig-architecture`、`fig-hetero-graph`、`fig-action-sets`、`fig-hmagrl-framework`、`fig-edge-attention`）由 `make_schematics.py` 编译，共用 `scifig-pictograms.tex` 中的图元、节点符号与关系线型；图 15 工业产线图（`fig_industrial_system`）由 `make_industrial_figures.py` 编译。图 3 至图 6 早先的 Visio 导出图（`fig-graph-state`、`fig-action-mask`、`fig-framework`、`fig-attention`）仍保存在论文仓库，但正文不再引用；`figures/src/` 下与它们同名的 `.tex` 是更早的 TikZ 草稿，不参与构建，不要编译后复制过去，否则会覆盖这些 Visio 导出图。
 
 ### 编译论文并检查
 

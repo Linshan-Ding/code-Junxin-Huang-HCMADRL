@@ -106,17 +106,12 @@ for opts, target in included:
         problems.append(f"missing figure file: {target}")
 
 # ---- 6: scaling keys ------------------------------------------------------
-# Every data figure is generated at its final printed width, so a scaling key
-# would mean its labels no longer print at the size they were designed for.
-# The four schematics exported from Visio are the documented exception and are
-# scaled to the text width in the body. The architecture figure is compiled
-# from TikZ at its printed width (scripts/make_schematics.py) and is not exempt.
-SCALED_OK = {
-    "figures/fig-framework.pdf",
-    "figures/fig-graph-state.pdf",
-    "figures/fig-action-mask.pdf",
-    "figures/fig-attention.pdf",
-}
+# Every figure is generated at its final printed width, so a scaling key would
+# mean its labels no longer print at the size they were designed for. The
+# schematics of Figures 2 to 6 are compiled from TikZ at their printed width
+# (scripts/make_schematics.py), so no figure is exempt. The earlier Visio
+# exports of Figures 3 to 6 are no longer included.
+SCALED_OK: set[str] = set()
 for opts, target in included:
     if target in SCALED_OK:
         continue

@@ -1,0 +1,195 @@
+% Figure 3 of the paper: the heterogeneous graph state of Section 4.2.2.
+% Replaces the Visio export figures/fig-graph-state.pdf, which stays in the
+% paper repository untouched. Route B of the opt-paper-scifig skill (style
+% contract v2), drawn 1:1 at 162 mm, with the node symbols of the stategraph
+% pictogram and the shop-floor pictograms of Figure 2, so that an operation,
+% a cell and a module look the same in both figures.
+%   (a) an excerpt of instance C1 (data/M4_A3_R4_J2, indices from 1): operation
+%       types o11 and o12 of job type 1, cells m1 and m4, modules a1 and a2,
+%       with exactly the edges graph_state.py builds for them, and the
+%       mounting time of a2 that the edge m4-a2 carries
+%   (b) the three node types and their features (rl_state.py, Section 4.2.2)
+%   (c) the four relations and their edge features; the line style of each
+%       relation is its legend for panel (a)
+% Compile from figures/src/ (pdflatex fig-hetero-graph.tex), then run
+%   python ../figcheck.py fig-hetero-graph.pdf
+% which must report 0 FAIL and 0 note. scripts/make_schematics.py does both and
+% copies the PDF to the paper's figures/ folder.
+\documentclass[border=2pt]{standalone}
+\input{../scifig-preamble-v2}
+\input{../scifig-pictograms}
+\newcommand{\tfn}[1]{\widetilde{#1}}   % as in the paper's main.tex
+\newcommand{\gm}{\mathrm{gm}}
+\newcommand{\spr}{\mathrm{sp}}
+\newcommand{\bul}{\textcolor{oigray}{\textbullet}\ }
+\newcommand{\ind}{\hspace*{1.75mm}}    % continuation line of a bullet
+\begin{document}
+\begin{tikzpicture}[x=1mm, y=1mm,
+    % node symbols of the state graph (stategraph pictogram of Figure 2)
+    opn/.style={circle, minimum size=#1, inner sep=0pt, fill=oiyellow!45, draw=oiorange!80!black, line width=0.5pt},
+    opn/.default=7.4mm,
+    celln/.style={rectangle, rounded corners=0.7mm, minimum size=#1, inner sep=0pt, fill=oisky!30, draw=oiblue, line width=0.5pt},
+    celln/.default=6.8mm,
+    modn/.style={diamond, minimum width=#1, minimum height=#1, inner sep=0pt, fill=oivermilion!22, draw=oivermilion!80!black, line width=0.5pt},
+    modn/.default=9mm,
+    % the four relations; dash patterns keep them apart in black and white
+    prec/.style={draw=oigray, line width=0.7pt, -{Stealth[length=1.7mm]}},
+    elig/.style={draw=oiblue, line width=0.6pt, dash pattern=on 2.2pt off 1.3pt},
+    capa/.style={draw=oivermilion, line width=0.95pt, dash pattern=on 0.05pt off 1.45pt, line cap=round},
+    reco/.style={draw=oivermilion!75!black, line width=1.1pt},
+    % cards of panels (b) and (c)
+    card/.style={draw=#1, line width=0.5pt, fill=white, rounded corners=1.5pt},
+    ctitle/.style={font=\footnotesize\bfseries, anchor=west, inner sep=0pt},
+    ccount/.style={font=\scriptsize, anchor=east, inner sep=0pt, text=oigray!70!black},
+    clist/.style={font=\scriptsize, anchor=north west, align=left, inner sep=0pt},
+    sym/.style={font=\footnotesize, inner sep=0pt},
+    ssym/.style={font=\scriptsize, inner sep=0pt},
+    ptitle/.style={font=\footnotesize\bfseries, anchor=west, inner sep=0pt}]
+% ================================================================ grid
+% panels (a) [0,46], (b) [49,105], (c) [108,162]; all from y = 0 to \yP
+\def\yP{-97}
+\newcommand{\panel}[5]{% x0, x1, y1 (bottom), colour, title
+  \fill[#4!6, rounded corners=3pt] (#1,0) rectangle (#2,#3);
+  \fill[#4!26] (#1,-4.6) -- (#1,-1.06) arc (180:90:1.06) -- ({#2-1.06},0) arc (90:0:1.06) -- (#2,-4.6) -- cycle;
+  \draw[#4!75!black, line width=0.5pt, rounded corners=3pt] (#1,0) rectangle (#2,#3);
+  \draw[#4!75!black, line width=0.4pt] (#1,-4.6) -- (#2,-4.6);
+  \node[ptitle, text=#4!45!black] at ({#1+2},-2.3) {#5};}
+\panel{0}{46}{\yP}{framelt}{(a) Excerpt of instance C1}
+\panel{49}{105}{\yP}{framelt}{(b) Node types and features}
+\panel{108}{162}{\yP}{framelt}{(c) Relations and edge features}
+% fuzzy-time glyph: the orange triangle of Figure 2
+\newcommand{\fuzzyglyph}[2]{% centre x, centre y
+  \fill[oiorange!45] ({#1-1.15},{#2-0.9}) -- (#1,{#2+0.9}) -- ({#1+1.15},{#2-0.9}) -- cycle;
+  \draw[oiorange!80!black, line width=0.4pt, line join=round] ({#1-1.15},{#2-0.9}) -- (#1,{#2+0.9}) -- ({#1+1.15},{#2-0.9});}
+% ================================================================ (a) excerpt of C1
+% columns x = 13 and 33, rows y = -14 (operation types), -31 (cells), -48 (modules)
+\node[opn] (o11) at (13,-14) {}; \node[sym] at (o11) {$o_{11}$};
+\node[opn] (o12) at (33,-14) {}; \node[sym] at (o12) {$o_{12}$};
+\node[celln] (m1) at (13,-31) {}; \node[sym] at (m1) {$m_{1}$};
+\node[celln] (m4) at (33,-31) {}; \node[sym] at (m4) {$m_{4}$};
+\node[modn] (a1) at (13,-48) {}; \node[sym] at (a1) {$\alpha_{1}$};
+\node[modn] (a2) at (33,-48) {}; \node[sym] at (a2) {$\alpha_{2}$};
+% edges, behind nothing: the node symbols are drawn first, every edge ends at a border
+\draw[prec] (o11) -- (o12);
+\draw[elig] (o11) -- (m1);
+\draw[elig] (o12) -- (m1);
+\draw[elig] (o12) -- (m4);
+% capability edges that skip the cell row go round it on the outside
+\draw[capa] (o11.200) .. controls (3.5,-21) and (3.5,-42) .. (a1.west);
+\draw[capa] (o12.340) .. controls (42.5,-21) and (42.5,-42) .. (a2.east);
+\draw[capa] (o12) -- (a1);
+\draw[reco] (m1) -- (a1);
+\draw[reco] (m4) -- (a2);
+\fuzzyglyph{9.4}{-39.5}
+\fuzzyglyph{36.6}{-39.5}
+% the mounting time that edge m4-a2 carries (module_data.csv, module 2)
+\draw[framelt, line width=0.5pt, fill=white, rounded corners=1.5pt] (2,-57) rectangle (44,-86);
+\fuzzyglyph{5.2}{-60.4}
+\node[font=\scriptsize\bfseries, anchor=west, inner sep=0pt] at (7.4,-60.4) {Mounting time on edge $m_4$--$\alpha_2$};
+\fill[oiorange!30] ({6+0.425*21},-74) -- ({6+0.425*41},-65) -- ({6+0.425*67},-74) -- cycle;
+\draw[oiorange!80!black, line width=0.7pt, line join=round] ({6+0.425*21},-74) -- ({6+0.425*41},-65) -- ({6+0.425*67},-74);
+\draw[framec, line width=0.4pt] (5,-74) -- (41,-74);
+\foreach \t in {21,41,67} \draw[framec, line width=0.4pt] ({6+0.425*\t},-74) -- ({6+0.425*\t},-74.8);
+\node[ssym, anchor=north] at ({6+0.425*21},-75.6) {$\ell=21$};
+\node[ssym, anchor=north] at ({6+0.425*41},-75.6) {$m=41$};
+\node[ssym, anchor=north] at ({6+0.425*67},-75.6) {$u=67$};
+\draw[framec, line width=0.4pt] ({6+0.425*21},-80.2) -- ({6+0.425*67},-80.2);
+\foreach \t in {21,67} \draw[framec, line width=0.4pt] ({6+0.425*\t},-79.5) -- ({6+0.425*\t},-80.9);
+\node[ssym, anchor=north] at ({6+0.425*44},-81.4) {$\spr(\tfn{t}^{+}) = u-\ell = 46$};
+% size of the full graph: independent of the number of jobs
+\node[font=\scriptsize, align=center, inner sep=0pt] at (23,-91.5) {The full graph of C1 has $8+4+3$ nodes\\for its $30$ jobs};
+% ================================================================ (b) node types
+% cards x = [51,103]; pictogram column centred on x = 56; lists from x = 62
+\def\yBa{-6.6}\def\yBb{-34.4}\def\yBc{-70.7}
+% operation types
+\draw[card=oiorange!80!black] (51,\yBa) rectangle (103,{\yBa-25.3});
+\node[opn=4.8mm] at (55,{\yBa-3.6}) {}; \node[ssym] at (55,{\yBa-3.6}) {$o$};
+\node[ctitle] at (58.6,{\yBa-3.6}) {Operation type $o=(r,j)$};
+\node[ccount] at (101.5,{\yBa-3.6}) {11 features};
+\pic[scale=1.9] at (56,{\yBa-19.5}) {workpiece=opcol};   % pictograms centred on their list
+\node[clist] at (62,{\yBa-7.2}) {\bul buffer level, processed fraction\\
+  \bul position $j/J$, remaining fraction\\
+  \bul eligible and configured cell shares\\
+  \bul min and mean processing times\\
+  \bul readiness flag\\
+  \bul completed and unprocessed fractions};
+% cells
+\draw[card=oiblue] (51,\yBb) rectangle (103,{\yBb-33.8});
+\node[celln=4.6mm] at (55,{\yBb-3.6}) {}; \node[ssym] at (55,{\yBb-3.6}) {$m$};
+\node[ctitle] at (58.6,{\yBb-3.6}) {Cell $m$};
+\node[ccount] at (101.5,{\yBb-3.6}) {$13+A$ features};
+\begin{scope}[shift={(56,{\yBb-25.5})}, scale=0.5, transform shape]   % pics follow a scale only with transform shape
+  \pic at (0,0) {station=0};
+  \pic at (0,9.75) {module=modA}; \pic at (0,9.75) {tooltip};
+  \pic at (0,4.9) {workpiece=opcol};
+\end{scope}
+\node[clist] at (62,{\yBb-7.2}) {\bul busy, processing, reconfiguring flags\\
+  \bul residual processing time\\
+  \bul residual reconfiguration time\\
+  \bul mounted module, one-hot ($A$)\\
+  \bul mounted flag, remaining workload\\
+  \bul mean processing time\\
+  \bul share of operation types served\\
+  \bul mean $\gm$, $\spr$ and cost to reconfigure\\
+  \bul cumulative cost share};
+% modules
+\draw[card=oivermilion!80!black] (51,\yBc) rectangle (103,{\yBc-24.3});
+\node[modn=5.6mm] at (55,{\yBc-3.6}) {}; \node[ssym] at (55,{\yBc-3.6}) {$\alpha$};
+\node[ctitle] at (58.6,{\yBc-3.6}) {Module $\alpha$};
+\node[ccount] at (101.5,{\yBc-3.6}) {$9+A$ features};
+\pic[scale=1.75] at (56,{\yBc-19.4}) {module=modA};
+\node[clist] at (62,{\yBc-7.2}) {\bul identity, one-hot ($A$)\\
+  \bul number of operation types served\\
+  \bul mean $\gm$, $\spr$ and cost of mounting\\
+  \bul mean $\gm$, $\spr$ and cost of dismounting\\
+  \bul share of cells it is mounted on\\
+  \bul share of its operations incomplete};
+% ================================================================ (c) relations
+% cards x = [110,160]; relation swatch centred on x = 115; text from x = 120.5
+\def\yCa{-6.6}\def\yCb{-24.2}\def\yCc{-49.4}\def\yCd{-69.3}
+% precedence
+\draw[card=framelt] (110,\yCa) rectangle (160,{\yCa-15.1});
+\node[opn=4.4mm] (pa) at (115,{\yCa-3.6}) {}; \node[ssym] at (pa) {$o$};
+\node[opn=4.4mm] (pb) at (115,{\yCa-11.5}) {}; \node[ssym] at (pb) {$o'$};
+\draw[prec] (pa) -- (pb);
+\node[ctitle] at (120.5,{\yCa-3.6}) {Precedence};
+\node[ccount] at (158.5,{\yCa-3.6}) {4 features};
+\node[clist] at (120.5,{\yCa-7.2}) {\bul edge flag, routing length\\
+  \bul predecessor progress, remaining load};
+% eligibility
+\draw[card=oiblue] (110,\yCb) rectangle (160,{\yCb-22.8});
+\node[opn=4.4mm] (ea) at (115,{\yCb-3.6}) {}; \node[ssym] at (ea) {$o$};
+\node[celln=4.2mm] (eb) at (115,{\yCb-11.5}) {}; \node[ssym] at (eb) {$m$};
+\draw[elig] (ea) -- (eb);
+\node[ctitle] at (120.5,{\yCb-3.6}) {Eligibility};
+\node[ccount] at (158.5,{\yCb-3.6}) {5 features};
+\node[clist] at (120.5,{\yCb-7.2}) {\bul static and current feasibility flags\\
+  \bul normalized processing time\\
+  \bul share of future configurations\\
+  \ind that make the pair feasible\\
+  \bul readiness flag};
+% capability
+\draw[card=oivermilion] (110,\yCc) rectangle (160,{\yCc-17.4});
+\node[opn=4.4mm] (ca) at (115,{\yCc-3.6}) {}; \node[ssym] at (ca) {$o$};
+\node[modn=5.4mm] (cb) at (115,{\yCc-11.9}) {}; \node[ssym] at (cb) {$\alpha$};
+\draw[capa] (ca) -- (cb);
+\node[ctitle] at (120.5,{\yCc-3.6}) {Capability};
+\node[ccount] at (158.5,{\yCc-3.6}) {4 features};
+% support weight p^min_o / p_oa of the text, written with min so that no symbol carries two scripts
+\node[clist] at (120.5,{\yCc-7.2}) {\bul edge flag, normalized processing time\\
+  \bul support weight $\min_{a} p_{oa}/p_{o\alpha}$\\
+  \bul share of modules that can perform $o$};
+% reconfiguration: the only relation that carries fuzzy spreads
+\draw[card=oiorange!85!black, line width=0.9pt, fill=oiorange!6] (110,\yCd) rectangle (160,{\yCd-25.7});
+\node[celln=4.2mm] (ra) at (115,{\yCd-3.6}) {}; \node[ssym] at (ra) {$m$};
+\node[modn=5.4mm] (rb) at (115,{\yCd-11.9}) {}; \node[ssym] at (rb) {$\alpha$};
+\draw[reco] (ra) -- (rb);
+\fuzzyglyph{117.9}{-76.9}
+\node[ctitle] at (120.5,{\yCd-3.6}) {Reconfiguration};
+\node[ccount] at (158.5,{\yCd-3.6}) {8 features};
+\node[clist] at (120.5,{\yCd-7.2}) {\bul mounted and mountable flags\\
+  \bul $\gm$, $\spr$ and cost of mounting\\
+  \bul $\gm$, $\spr$ and cost of dismounting};
+\node[clist, text=oigray!70!black, font=\scriptsize\itshape] at (120.5,{\yCd-16.4}) {The only relation with spreads $\spr$.\\Cell and module nodes carry\\their means.};
+\end{tikzpicture}
+\end{document}

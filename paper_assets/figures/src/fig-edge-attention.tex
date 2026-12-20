@@ -1,0 +1,158 @@
+% Figure 6 of the paper: the edge-conditioned attention layer of Section 4.3.2,
+% Eqs. (29) to (32). Replaces the Visio export figures/fig-attention.pdf, which
+% stays in the paper repository untouched. Route B of the opt-paper-scifig
+% skill (style contract v2), drawn 1:1 at 162 mm, with the node symbols and
+% the reconfiguration line style of Figures 3 and 5.
+%   (a) the typed neighborhood of a cell i in the layer Att_{alpha -> m}: three
+%       modules j send messages along reconfiguration edges e_ij
+%   (b) the computation of the layer. The edge embedding enters the attention
+%       logit and the message (orange paths), the ablated variant w/o EdgeAttn
+%       replaces the softmax by 1/|N(i)|
+%   (c) uniform against edge-conditioned weights, drawn as line widths. The
+%       widths on the right are schematic, because attention weights were not
+%       recorded during the reported runs (caption of Figure 6), and no
+%       direction (shorter, narrower or cheaper is preferred) is implied.
+% Compile from figures/src/ (pdflatex fig-edge-attention.tex), then run
+%   python ../figcheck.py fig-edge-attention.pdf
+% which must report 0 FAIL and 0 note. scripts/make_schematics.py does both and
+% copies the PDF to the paper's figures/ folder.
+\documentclass[border=2pt]{standalone}
+\input{../scifig-preamble-v2}
+\input{../scifig-pictograms}
+\begin{document}
+\begin{tikzpicture}[x=1mm, y=1mm,
+    ptitle/.style={font=\footnotesize\bfseries, anchor=west, inner sep=0pt},
+    % node symbols of Figure 3
+    celln/.style={rectangle, rounded corners=0.7mm, minimum size=#1, inner sep=0pt, fill=oisky!30, draw=oiblue, line width=0.5pt},
+    celln/.default=6.8mm,
+    modn/.style={diamond, minimum width=#1, minimum height=#1, inner sep=0pt, fill=oivermilion!22, draw=oivermilion!80!black, line width=0.5pt},
+    modn/.default=8mm,
+    sym/.style={font=\footnotesize, inner sep=0pt},
+    % reconfiguration relation of Figure 3, here as a message from module to cell
+    reco/.style={draw=oivermilion!75!black, line width=#1, -{Stealth[length=1.7mm]}},
+    reco/.default=1.1pt,
+    % computation of panel (b)
+    chip/.style={draw=framelt, line width=0.4pt, fill=white, rounded corners=0.6mm},
+    op/.style={draw=framec, line width=0.5pt, fill=white, rounded corners=1pt, font=\scriptsize,
+               inner sep=1.1pt, minimum height=5mm},
+    opc/.style={circle, draw=framec, line width=0.5pt, fill=white, inner sep=0pt, minimum size=#1, font=\scriptsize},
+    opc/.default=3.6mm,
+    data/.style={-{Stealth[length=1.5mm]}, line width=0.6pt, draw=framec},
+    edata/.style={-{Stealth[length=1.5mm]}, line width=0.8pt, draw=oiorange!85!black},
+    tag/.style={draw=oiorange!85!black, line width=0.5pt, fill=white, rounded corners=1pt,
+                font=\scriptsize\itshape, text=oiorange!35!black, inner sep=1.1pt},
+    lab/.style={font=\scriptsize, inner sep=0pt}]
+% ================================================================ grid
+% (a) [0,48] and (b) [51,162] from y = 0 to -62, (c) [0,162] from y = -65 to -97
+\newcommand{\panel}[6]{% x0, x1, y0 (top), y1 (bottom), colour, title
+  \fill[#5!6, rounded corners=3pt] (#1,#3) rectangle (#2,#4);
+  \fill[#5!26] (#1,{#3-4.6}) -- (#1,{#3-1.06}) arc (180:90:1.06) -- ({#2-1.06},#3) arc (90:0:1.06) -- (#2,{#3-4.6}) -- cycle;
+  \draw[#5!75!black, line width=0.5pt, rounded corners=3pt] (#1,#3) rectangle (#2,#4);
+  \draw[#5!75!black, line width=0.4pt] (#1,{#3-4.6}) -- (#2,{#3-4.6});
+  \node[ptitle, text=#5!45!black] at ({#1+2},{#3-2.3}) {#6};}
+\panel{0}{48}{0}{-62}{framelt}{(a) Typed neighborhood of a cell}
+\panel{51}{162}{0}{-62}{framelt}{(b) Edge-conditioned attention layer}
+\panel{0}{162}{-65}{-97}{framelt}{(c) Aggregation weights $\alpha_{ij}$ drawn as line widths, schematic}
+% small symbols and glyphs
+\newcommand{\symma}[2]{\fill[oisky!30, draw=oiblue, line width=0.4pt, rounded corners=0.25mm] ({#1-1},{#2-1}) rectangle ({#1+1},{#2+1});}
+\newcommand{\symmo}[2]{\fill[oivermilion!22, draw=oivermilion!80!black, line width=0.4pt] (#1,{#2+1.3}) -- ({#1+1.3},#2) -- (#1,{#2-1.3}) -- ({#1-1.3},#2) -- cycle;}
+\newcommand{\fuzzyglyph}[2]{% the orange triangle of Figures 2 and 3
+  \fill[oiorange!45] ({#1-1.15},{#2-0.9}) -- (#1,{#2+0.9}) -- ({#1+1.15},{#2-0.9}) -- cycle;
+  \draw[oiorange!80!black, line width=0.4pt, line join=round] ({#1-1.15},{#2-0.9}) -- (#1,{#2+0.9}) -- ({#1+1.15},{#2-0.9});}
+\newcommand{\coinglyph}[2]{% a stack of three coins
+  \foreach \c in {0,1,2} {\draw[fill=oiyellow!55, draw=oiorange!80!black, line width=0.35pt] (#1,{#2-0.75+0.6*\c}) ellipse (1.3 and 0.45);}}
+% ================================================================ (a) typed neighborhood
+\node[modn] (j1) at (10,-13.5) {}; \node[sym] at (j1) {$j_1$};
+\node[modn] (j2) at (10,-24.5) {}; \node[sym] at (j2) {$j_2$};
+\node[modn] (j3) at (10,-35.5) {}; \node[sym] at (j3) {$j_3$};
+\node[celln] (ci) at (38,-24.5) {}; \node[sym] at (ci) {$i$};
+\foreach \k in {1,2,3} {\draw[reco] (j\k) -- (ci) node[pos=0.47, lbl] {$\mathbf{e}_{ij_\k}$};}
+\draw[oigray, line width=0.5pt, dash pattern=on 1.6pt off 1pt, rounded corners=2pt] (4.6,-8.2) rectangle (15.4,-40.8);
+\node[lbl, text=oigray!60!black] at (10,-8.2) {$\mathcal{N}(i)$};
+\node[lab] at (38,-30.8) {cell $i$};
+\node[lab] at (38,-34.3) {layer $\mathrm{Att}_{\alpha \to m}$};
+% features of a reconfiguration edge (Figure 3)
+\draw[chip] (2.5,-43.4) rectangle (45.5,-60.6);
+\node[font=\scriptsize\bfseries, anchor=west, inner sep=0pt] at (4.5,-46.0) {Features of each edge $\mathbf{e}_{ij}$};
+\pic[scale=0.62] at (6.6,-49.6) {tick};
+\pic at (6.6,-52.8) {clock};
+\fuzzyglyph{6.6}{-56.0}
+\coinglyph{6.6}{-59.2}
+\foreach \y/\t in {-49.6/mounted and mountable flags, -52.8/mounting and dismounting time, -56.0/fuzzy spread of both times, -59.2/mounting and dismounting cost}
+  {\node[lab, anchor=west] at (10.2,\y) {\t};}
+% ================================================================ (b) computation of the layer
+% rows: attention y = -14, message y = -30, edge y = -46; legend y = -56
+% inputs
+\draw[chip] (53,-11.9) rectangle (61,-16.1); \symma{55.0}{-14} \node[sym, anchor=west] at (56.7,-14) {$\mathbf{h}_i$};
+\draw[chip] (53,-27.9) rectangle (61,-32.1); \symmo{55.0}{-30} \node[sym, anchor=west] at (56.7,-30) {$\mathbf{h}_j$};
+\draw[chip] (53,-43.9) rectangle (61,-48.1); \fuzzyglyph{55.0}{-46} \node[sym, anchor=west] at (56.7,-46) {$\mathbf{e}_{ij}$};
+% edge embedding
+\node[op, minimum width=6.5mm] (mlp) at (67.05,-46) {MLP};
+\draw[chip, draw=oiorange!85!black, line width=0.8pt, fill=oiorange!8] (73.2,-43.9) rectangle (80.8,-48.1);
+\node[sym] at (77,-46) {$\tilde{\mathbf{e}}_{ij}$};
+\draw[data] (61,-46) -- (mlp.west);
+\draw[data] (mlp.east) -- (73.2,-46);
+\node[lab, anchor=west, text=oiorange!35!black] at (84,-46) {$\tilde{\mathbf{e}}_{ij}$ enters the logit and the message};
+% concatenations [h_i || h_j || e~_ij] and [h_j || e~_ij]
+\newcommand{\seg}[4]{\draw[framec, line width=0.4pt, fill=#4] (#1,{#3-1.5}) rectangle (#2,{#3+1.5});}
+\seg{67}{71}{-14}{oisky!40}\seg{71}{75}{-14}{oivermilion!25}\seg{75}{79}{-14}{oiorange!45}
+\seg{71}{75}{-30}{oivermilion!25}\seg{75}{79}{-30}{oiorange!45}
+\draw[data] (61,-14) -- (67,-14);
+\draw[data] (61,-30) -- (71,-30);
+\draw[edata] (77,-43.9) -- (77,-31.5);
+\draw[data, draw=oivermilion!75!black] (73,-28.5) -- (73,-15.5);
+\draw[edata] (77,-28.5) -- (77,-15.5);
+% attention: logit and softmax
+\node[op, minimum width=23.5mm] (logit) at (94.25,-14) {$\mathbf{a}^{\top}\,\mathrm{LeakyReLU}(W\,\cdot)$};
+\node[op, minimum width=17mm] (smax) at (120,-14) {$\operatorname{softmax}_{j \in \mathcal{N}(i)}$};
+\draw[data] (79,-14) -- (logit.west);
+\draw[data] (logit.east) -- (smax.west);
+\node[lab] at ({(106+111.5)/2},-11.3) {$s_{ij}$};
+% message, weighted sum, residual connection and normalization
+\node[op, minimum width=8mm] (wm) at (86.5,-30) {$W^{m}$};
+\node[opc=4mm] (sum) at (120,-30) {$\Sigma$};
+\node[opc] (add) at (128,-30) {$+$};
+\node[op, minimum width=11.5mm] (ln) at (138.25,-30) {LayerNorm};
+\draw[data] (79,-30) -- (wm.west);
+\draw[data] (wm.east) -- (sum.west);
+\node[lbl] at (104,-30) {message};
+\draw[data] (smax.south) -- (sum.north);
+\node[lab, anchor=west] at (121.4,-22.2) {$\alpha_{ij}$};
+\node[lab] at (120,-34.8) {$j \in \mathcal{N}(i)$};
+\draw[data] (sum.east) -- (add.west);
+\draw[data] (add.east) -- (ln.west);
+\draw[chip] (124,-38.9) rectangle (132,-43.1); \symma{126.0}{-41} \node[sym, anchor=west] at (127.7,-41) {$\mathbf{h}_i$};
+\draw[data] (128,-38.9) -- (add.south);
+\draw[chip] (147,-27.9) rectangle (155,-32.1); \symma{149.0}{-30} \node[sym, anchor=west] at (150.6,-30) {${\mathbf{h}'}_{i}$};
+\draw[data] (ln.east) -- (147,-30);
+% the ablated variant replaces the softmax
+\node[tag] (ablA) at (145.5,-11.2) {w/o EdgeAttn};
+\draw[oiorange!85!black, line width=0.4pt, dash pattern=on 0.8pt off 0.8pt] (smax.east) -- (ablA.west);
+\node[lab] at (145.5,-15.7) {sets $\alpha_{ij} = 1/|\mathcal{N}(i)|$};
+% legend of panel (b)
+\seg{54}{56.5}{-56}{oisky!40}\seg{56.5}{59}{-56}{oiorange!45}
+\node[lab, anchor=west] at (60.4,-56) {concatenation};
+\node[opc=3.4mm] at (83.5,-56) {$\Sigma$};
+\node[lab, anchor=west] at (86.2,-56) {sum over $\mathcal{N}(i)$, weighted by $\alpha_{ij}$};
+\node[opc=3.4mm] at (124.5,-56) {$+$};
+\node[lab, anchor=west] at (127.2,-56) {residual connection};
+% ================================================================ (c) aggregation weights
+% one star per variant; modules at y = -74.5, -82, -89.5, cell at y = -82
+\newcommand{\starnb}[4]{% x of modules, x of cell, widths of the three edges, edge labels
+  \node[modn=6.2mm] (s1) at (#1,-74.5) {}; \node[sym] at (s1) {$j_1$};
+  \node[modn=6.2mm] (s2) at (#1,-82.0) {}; \node[sym] at (s2) {$j_2$};
+  \node[modn=6.2mm] (s3) at (#1,-89.5) {}; \node[sym] at (s3) {$j_3$};
+  \node[celln=5.8mm] (sc) at (#2,-82.0) {}; \node[sym] at (sc) {$i$};
+  #3
+  #4}
+\starnb{9}{35}{\draw[reco=1.3pt] (s1) -- (sc); \draw[reco=1.3pt] (s2) -- (sc); \draw[reco=1.3pt] (s3) -- (sc);}
+  {\foreach \k/\y in {1/-77.6, 2/-82.0, 3/-86.4} {\node[lbl] at (22.4,\y) {$1/3$};}}
+\node[font=\scriptsize\bfseries, anchor=west, inner sep=0pt] at (43,-74.5) {Uniform attention};
+\node[tag, anchor=west] at (63.5,-74.5) {w/o EdgeAttn};
+\node[lab, anchor=north west, align=left] at (43,-77.6) {$\alpha_{ij} = 1/|\mathcal{N}(i)|$ for every edge\\the edge features enter the message\\but cannot change the weights};
+\draw[framelt, line width=0.4pt] (81,-71.5) -- (81,-93.5);
+\starnb{90}{116}{\draw[reco=2.6pt] (s1) -- (sc); \draw[reco=1.2pt] (s2) -- (sc); \draw[reco=0.5pt] (s3) -- (sc);}{}
+\node[font=\scriptsize\bfseries, anchor=west, inner sep=0pt] at (124,-74.5) {Edge-conditioned attention (ours)};
+\node[lab, anchor=north west, align=left] at (124,-77.6) {$\alpha_{ij}$ depends on $\tilde{\mathbf{e}}_{ij}$ through $s_{ij}$\\the weights can depend on the time,\\spread and cost of each edge};
+\end{tikzpicture}
+\end{document}
