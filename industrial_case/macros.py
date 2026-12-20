@@ -26,10 +26,13 @@ SLUG = {"HCMAGRL": "Ours", "Flat": "Flat", "MLP": "MLP", "SPT": "SPT", "SetupGre
 # Names the exported tables print, those of the main study's tables for the two
 # ablated variants and the words of the text for the rules. The keys stay the
 # identifiers of the code and the result files, and summary_from_tables reads
-# either spelling back to them.
-TABLE_LABEL = {"HCMAGRL": "HCMAGRL", "Flat": r"HCMAGRL$-$H", "MLP": r"HCMAGRL$-$G", "SPT": "SPT",
+# either spelling back to them. The key HCMAGRL is the working name under which
+# the runs were made; the paper calls the method HMAGRL, and tables exported
+# before the rename, which print HCMAGRL, still read back.
+TABLE_LABEL = {"HCMAGRL": "HMAGRL", "Flat": r"HMAGRL$-$H", "MLP": r"HMAGRL$-$G", "SPT": "SPT",
                "SetupGreedy": "Greedy", "TwoStage": "Two-stage", "NSGA-II": "NSGA-II"}
 METHOD_OF_LABEL = {label: method for method, label in TABLE_LABEL.items()}
+METHOD_OF_LABEL.update({"HCMAGRL": "HCMAGRL", r"HCMAGRL$-$H": "Flat", r"HCMAGRL$-$G": "MLP"})
 
 
 def _num(value, digits):

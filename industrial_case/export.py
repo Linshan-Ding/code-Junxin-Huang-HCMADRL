@@ -31,12 +31,12 @@ MARKERS = dict(zip(METHODS, ["o", "^", "v", "s", "D", "P", "x"]))
 SIZES = dict(zip(METHODS, [46, 34, 34, 30, 26, 40, 34]))
 # Legend names: the main study's figure names for the two ablated variants and
 # the words of the text for the rules.
-FIGURE_LABEL = {"HCMAGRL": "HCMAGRL", "Flat": "w/o Hierarchy", "MLP": "w/o Graph", "SPT": "SPT",
+FIGURE_LABEL = {"HCMAGRL": "HMAGRL", "Flat": "w/o Hierarchy", "MLP": "w/o Graph", "SPT": "SPT",
                 "SetupGreedy": "Greedy", "TwoStage": "Two-stage", "NSGA-II": "NSGA-II"}
 PRODUCT_COLORS = ["#0072B2", "#E69F00", "#009E73", "#CC79A7"]   # motor types A-D, also in Figure 15
 MULTIPLIERS = [0.5, 1, 2]
 # The two schedules of Figure 17, fixed before the results were seen.
-GANTT_PANELS = (("(a) HCMAGRL", "HCMAGRL", 42), ("(b) Two-stage heuristic", "TwoStage", -1))
+GANTT_PANELS = (("(a) HMAGRL", "HCMAGRL", 42), ("(b) Two-stage heuristic", "TwoStage", -1))
 MM = 1 / 25.4
 SCHEMATIC = Path(__file__).resolve().parent / "figures" / "fig_industrial_system.tex"
 REVISION_COLOR = None   # e.g. "blue": colour the exported tables, captions and figure text as revised
@@ -305,7 +305,7 @@ def export_paper(name, output=None, paper_path=None, draft=False, color=None):
 \caption{Industrial-case comparison: full experiments pending.}
 \label{tab:industrial-results}
 \begin{tabular}{ll}\toprule Method & Result status\\\midrule
-HCMAGRL, Flat, MLP & Pending full training and evaluation\\
+HMAGRL, Flat, MLP & Pending full training and evaluation\\
 SPT, SetupGreedy, TwoStage, NSGA-II & Pending full-profile evaluation\\
 \bottomrule\end{tabular}\end{table}
 """)
@@ -337,17 +337,17 @@ the fixed-order sensitivity. Figure~\ref{fig:industrial-gantt} shows the prespec
 \label{fig:industrial-performance}\end{figure}
 """ + float_open("figure") + r"""
 \includegraphics{figures/fig_industrial_gantt.pdf}
-\caption{Schedules at $\alpha_t = 0.5$ on the motor assembly case, HCMAGRL with seed $42$ and the deterministic two-stage heuristic, both fixed before the results were seen. Colors are the four motor types, gray bars denote mounting, hatched bars denote dismounting and unfilled intervals denote idle time.}
+\caption{Schedules at $\alpha_t = 0.5$ on the motor assembly case, HMAGRL with seed $42$ and the deterministic two-stage heuristic, both fixed before the results were seen. Colors are the four motor types, gray bars denote mounting, hatched bars denote dismounting and unfilled intervals denote idle time.}
 \label{fig:industrial-gantt}\end{figure}
 """)
         ours = next(r for r in summary if r["method"] == "HCMAGRL")
         base = next(r for r in summary if r["method"] == "TwoStage")
         if ours["makespan_mean"] is None:
-            finding = "HCMAGRL produced no feasible balanced-preference schedule in the prescribed runs; no objective improvement is asserted."
+            finding = "HMAGRL produced no feasible balanced-preference schedule in the prescribed runs; no objective improvement is asserted."
         else:
             dt = 100*(ours["makespan_mean"]/base["makespan_mean"]-1)
             dc = 100*(ours["cost_mean"]/base["cost_mean"]-1)
-            finding = (f"Relative to the cost-first two-stage schedule, the mean balanced-preference HCMAGRL makespan changes by {dt:+.2f}\\% "
+            finding = (f"Relative to the cost-first two-stage schedule, the mean balanced-preference HMAGRL makespan changes by {dt:+.2f}\\% "
                        f"and its additive reconfiguration cost by {dc:+.2f}\\%. These signed changes use feasible runs. "
                        "Negative values indicate reductions, and the reported feasibility counts must be read alongside them.")
         original_rank = sorted([r for r in summary if r["cost_mean"] is not None], key=lambda r: r["original_matrix_cost_mean"])

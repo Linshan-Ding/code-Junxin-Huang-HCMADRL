@@ -212,11 +212,13 @@ for k in ("competing_interests", "data_availability", "ai_use", "ethics"):
     if d.get(k):
         decl.append(esc(d[k]))
 entries = bib_entries(cl.get("fit_citekeys") or [])
-# The journal-fit sentences sit inside the first content paragraph, between the
-# problem and the idea; an empty fit_close or significance is simply left out.
+# The journal-fit paragraph follows the method and its results, as in the JMS
+# letter of 2026-12-06: the journal's recent papers, how this study builds on
+# them (fit_gap) and why it suits the readership (significance). An empty
+# fit_close or significance is simply left out.
 close = " ".join(t for t in (esc(cl.get("fit_close") or ""), esc(cl.get("significance") or "")) if t)
 if entries:
-    fit_paragraph = (f"\\journalname{{{journal}}} has recently published work on {esc(cl['fit_topic'])} "
+    fit_paragraph = (f"\\journalname{{{journal}}} has published several studies on {esc(cl['fit_topic'])} "
                      f"({'; '.join(harvard_inline(e) for e in entries)}). % style-exempt: Harvard citation list\n"
                      + " ".join(t for t in (esc(cl['fit_gap']), close) if t))
 elif cl.get("fit_statement"):
@@ -238,7 +240,8 @@ sig = (f"{esc(signatory['name'])}\\\\[0.2em]\n"
        + f"{esc(sf['department'])}, {place(sf)}.\\\\\n"
        + (f"Tel: {esc(signatory['tel'])}\\\\\n" if signatory.get("tel") else "")
        + f"E-mail: \\href{{mailto:{esc(signatory['email'])}}}{{{esc(signatory['email'])}}}\n")
-refs = ("\\vspace{1.4em}\n{\\bfseries References}\\par\n\\small\n"
+# The heading stays with the first entry and no entry is split across pages.
+refs = ("\\vspace{1.4em}\n{\\bfseries References}\\par\\nopagebreak\n\\small\\interlinepenalty=10000\n"
         + "".join(harvard_ref(e) + "\\par\n" for e in entries)) if entries else ""
 letter_tex = fill((TPL / "Cover_Letter.tpl.tex").read_text(encoding="utf-8"), dict(
     date=esc(date), editor=esc(cfg.get("editor", "Editor")), title=esc(title),

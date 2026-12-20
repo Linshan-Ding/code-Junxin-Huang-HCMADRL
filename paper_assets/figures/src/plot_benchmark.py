@@ -11,10 +11,9 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scifig_style import FULL_MM, data_dir, save, style, use_scifig  # noqa: E402
+from scifig_style import FULL_MM, read_data, save, style, use_scifig  # noqa: E402
 
 BASELINES = ["SADE", "MSELS", "IGA", "DABC"]
 TITLE = {"evaluations": r"Termination: $m\,n\,{\times}\,1000$ evaluations",
@@ -22,7 +21,7 @@ TITLE = {"evaluations": r"Termination: $m\,n\,{\times}\,1000$ evaluations",
 
 
 def main():
-    df = pd.read_csv(data_dir() / "benchmark_rmssp.csv")
+    df = read_data("benchmark_rmssp.csv")
     sizes = df[df.criterion == "evaluations"]["size"].unique().tolist()
     cases = df[df.criterion == "cases"]
     ours_sd = cases.groupby("size")["makespan"].std().reindex(sizes)
@@ -33,10 +32,10 @@ def main():
 
     for ax, crit in zip(axes, ("evaluations", "runtime")):
         sub = df[df.criterion == crit]
-        for m in BASELINES + ["HCMAGRL"]:
+        for m in BASELINES + ["HMAGRL"]:
             d = sub[sub.algorithm == m].set_index("size").reindex(sizes)
             st = style(m)
-            if m == "HCMAGRL":
+            if m == "HMAGRL":
                 ax.errorbar(x, d.makespan, yerr=ours_sd, capsize=1.5, elinewidth=0.5,
                             color=st["color"], ls=st["ls"], marker=st["marker"],
                             lw=1.2, label=m, zorder=5)

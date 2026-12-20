@@ -1,20 +1,20 @@
 % Cover letter -- generated from the paper's submission.yaml by make_submission.py.
 % Do not edit by hand, and keep this template free of names, e-mails and ORCIDs:
 % every author fact lives in submission.yaml.
-\documentclass[12pt]{article}
-\usepackage[a4paper,margin=2.5cm]{geometry}
+\documentclass[11pt]{article}                 % the size and margins of the JMS letter of 2026-12-06
+\usepackage[a4paper,margin=22mm]{geometry}
 \usepackage{mathptmx}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{setspace}
-\setstretch{1.12}
+\setstretch{1.07}
 \usepackage{xspace}
 \usepackage[hidelinks]{hyperref}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.7em}
 \pagestyle{empty}
 \newcommand{\journalname}[1]{\emph{#1}}   % a journal name is a title, not an emphasis
-\newcommand{\HC}{\mbox{HCMAGRL}\xspace}   % the acronym is never hyphenated
+\newcommand{\HC}{\mbox{HMAGRL}\xspace}   % the acronym is never hyphenated
 \input{../macros/results}                 % the letter's numbers come from the same macros as the body
 \InputIfFileExists{../macros/industrial-results}{}{}   % case-study macros, when the manuscript has them
 
@@ -26,18 +26,23 @@ Dear <<editor>>,
 
 We submit the manuscript entitled ``<<title>>'' for consideration as a <<article_type>> in \journalname{<<journal>>}.
 
-% Two content paragraphs: the problem, the journal's recent work and how this
-% study differs from it, then the compared methods the study outperforms.
-<<problem>> <<fit_paragraph>>
-<<idea>> <<components>>
+% Three content paragraphs, in the order of the group's JMS letter of
+% 2026-12-06: the problem and the research question, the method with a
+% qualitative account of the results, then the journal's recent work that this
+% study builds on. The letter carries no numbers and no data or code link.
+<<problem>>
 
-<<result>>
+<<idea>> <<components>> <<result>>
+
+<<fit_paragraph>>
 
 <<declarations>>
-<<reviewers>>Thank you for considering our manuscript. Please contact me if any further information is required.
+
+<<reviewers>>Thank you for considering our manuscript. Please do not hesitate to contact me if any further information is required.
 
 Yours sincerely,
 
-<<signatory_block>>
+{\raggedright   % an address line is never stretched or set overfull
+<<signatory_block>>\par}
 <<references>>
 \end{document}

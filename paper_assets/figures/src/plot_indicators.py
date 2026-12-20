@@ -10,14 +10,13 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scifig_style import FULL_MM, HATCH, data_dir, save, style, use_scifig  # noqa: E402
+from scifig_style import FULL_MM, HATCH, read_data, save, style, use_scifig  # noqa: E402
 
 GROUPS = {
-    "rl": ["HCMAGRL", "DDQN", "EDQN", "SAC", "D-DRL"],
-    "ablation": ["HCMAGRL", "w/o EdgeAttn", "w/o Hierarchy", "w/o Heterogeneity", "w/o Graph"],
+    "rl": ["HMAGRL", "DDQN", "EDQN", "SAC", "D-DRL"],
+    "ablation": ["HMAGRL", "w/o EdgeAttn", "w/o Hierarchy", "w/o Heterogeneity", "w/o Graph"],
 }
 INDICATORS = ["IGD", "Spread", "HV"]
 ARROW = {"IGD": r"$\downarrow$", "Spread": r"$\downarrow$", "HV": r"$\uparrow$"}
@@ -68,8 +67,8 @@ def figure(ind_df, win_df, group, stem):
 
 
 def main():
-    ind = pd.read_csv(data_dir() / "indicators.csv")
-    win = pd.read_csv(data_dir() / "indicator_winrate.csv")
+    ind = read_data("indicators.csv")
+    win = read_data("indicator_winrate.csv")
     figure(ind, win, "rl", "fig_indicators_rl")
     figure(ind, win, "ablation", "fig_indicators_ablation")
 

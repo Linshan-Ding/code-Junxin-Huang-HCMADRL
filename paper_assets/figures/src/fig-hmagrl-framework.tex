@@ -1,0 +1,166 @@
+% Figure 5 of the paper: the HMAGRL framework of Section 4.3.1 and the training
+% of Section 4.4. Replaces the Visio export figures/fig-framework.pdf, which
+% stays in the paper repository untouched. Route B of the opt-paper-scifig
+% skill (style contract v2), drawn 1:1 at 162 mm, with the pictograms of
+% Figure 2 (cells, agents, state graph, simulator) and the node symbols and
+% relation line styles of Figure 3.
+%   top     one decision epoch: simulator, graph, shared encoder, the two
+%           agents and the joint action that closes the loop at tau_{k+1}
+%   bottom  training: W rollout workers, one trajectory stream per level, and
+%           the clipped update of the shared parameters theta
+% The four typed layers are listed in the order of Eqs. (33) and (34), and the
+% arrow of each swatch points from sender to receiver, so that modules appear
+% only as senders. The three design choices (heterogeneous graph,
+% edge-conditioned attention, hierarchical policy) are highlighted, and each tag
+% names the ablated variant of Section 5 that removes the block (w/o Graph
+% removes message passing altogether).
+% Compile from figures/src/ (pdflatex fig-hmagrl-framework.tex), then run
+%   python ../figcheck.py fig-hmagrl-framework.pdf
+% which must report 0 FAIL and 0 note. scripts/make_schematics.py does both and
+% copies the PDF to the paper's figures/ folder.
+\documentclass[border=2pt]{standalone}
+\input{../scifig-preamble-v2}
+\input{../scifig-pictograms}
+\begin{document}
+\begin{tikzpicture}[x=1mm, y=1mm,
+    lbl/.append style={align=center},
+    ptitle/.style={font=\footnotesize\bfseries, anchor=west, inner sep=0pt},
+    unit/.style={draw=framelt, line width=0.5pt, fill=white, rounded corners=2pt},
+    keyunit/.style={draw=oiorange!85!black, line width=0.9pt, fill=oiorange!6, rounded corners=2pt},
+    utitle/.style={font=\footnotesize\bfseries, inner sep=0pt},
+    utext/.style={font=\footnotesize, align=center, inner sep=0pt},
+    stext/.style={font=\scriptsize, align=center, inner sep=0pt},
+    tag/.style={draw=oiorange!85!black, line width=0.5pt, fill=white, rounded corners=1pt,
+                font=\scriptsize\itshape, text=oiorange!35!black, inner sep=1.1pt},
+    restrict/.style={main, draw=oivermilion},
+    % relation line styles of Figure 3, with an arrowhead from sender to receiver
+    prec/.style={draw=oigray, line width=0.6pt, -{Stealth[length=1.2mm]}},
+    elig/.style={draw=oiblue, line width=0.6pt, dash pattern=on 1.6pt off 1pt, -{Stealth[length=1.2mm]}},
+    capa/.style={draw=oivermilion, line width=0.9pt, dash pattern=on 0.05pt off 1.3pt, line cap=round,
+                 -{Stealth[length=1.2mm, line cap=butt]}},
+    reco/.style={draw=oivermilion!75!black, line width=0.9pt, -{Stealth[length=1.2mm]}}]
+% ================================================================ grid
+% top panel (one decision epoch) y = 0 .. -57, bottom panel (training)
+% y = -63 .. -97.5. The loop closes along y = -8.3 above the units, and the
+% update of theta rises through the gap y = -60 between the panels.
+\newcommand{\panel}[6]{% x0, x1, y0 (top), y1 (bottom), colour, title
+  \fill[#5!6, rounded corners=3pt] (#1,#3) rectangle (#2,#4);
+  \fill[#5!26] (#1,{#3-4.6}) -- (#1,{#3-1.06}) arc (180:90:1.06) -- ({#2-1.06},#3) arc (90:0:1.06) -- (#2,{#3-4.6}) -- cycle;
+  \draw[#5!75!black, line width=0.5pt, rounded corners=3pt] (#1,#3) rectangle (#2,#4);
+  \draw[#5!75!black, line width=0.4pt] (#1,{#3-4.6}) -- (#2,{#3-4.6});
+  \node[ptitle, text=#5!45!black] at ({#1+2},{#3-2.3}) {#6};}
+\panel{0}{162}{0}{-57}{oiblue}{(a) One decision epoch $\tau_k$}
+\panel{0}{162}{-63}{-97.5}{framelt}{(b) Training by hierarchical proximal policy optimization}
+% node symbols of Figure 3
+\newcommand{\symop}[2]{\fill[oiyellow!45, draw=oiorange!80!black, line width=0.4pt] (#1,#2) circle (1.05);}
+\newcommand{\symma}[2]{\fill[oisky!30, draw=oiblue, line width=0.4pt, rounded corners=0.25mm] ({#1-1},{#2-1}) rectangle ({#1+1},{#2+1});}
+\newcommand{\symmo}[2]{\fill[oivermilion!22, draw=oivermilion!80!black, line width=0.4pt] (#1,{#2+1.3}) -- ({#1+1.3},#2) -- (#1,{#2-1.3}) -- ({#1-1.3},#2) -- cycle;}
+% ================================================================ units of the decision epoch
+% discrete-event simulator: the shop floor of Figure 2 and the event clock
+\node[unit, minimum width=27mm, minimum height=29mm, inner sep=0pt] (sim) at (16,-27.5) {};
+\pic at (14.2,-17.8) {clock};
+\node[font=\footnotesize, anchor=west, inner sep=0pt] at (16.4,-17.8) {$\tau_k$};
+\begin{scope}[shift={(9.5,-32.6)}, scale=0.42, transform shape]
+  \pic at (0,0) {station=0}; \pic at (0,9.75) {module=modA}; \pic at (0,9.75) {tooltip};
+  \pic at (0,4.9) {workpiece=opcol};
+\end{scope}
+\begin{scope}[shift={(22.5,-32.6)}, scale=0.42, transform shape]
+  \pic at (0,0) {station=0}; \pic at (0,9.75) {module=modC}; \pic at (0,9.75) {tooltip};
+\end{scope}
+\node[utext] at (16,-37.6) {Discrete-event\\simulator};
+% heterogeneous graph: design choice 1
+\node[keyunit, minimum width=28mm, minimum height=29mm, inner sep=0pt] (graph) at (48,-27.5) {};
+\pic at (48,-22.6) {stategraph};
+\node[utext] at (48,-36.6) {Heterogeneous\\graph $\mathcal{G}(\tau_k)$};
+% shared encoder: per-type projection, four typed layers (design choice 2), pooling
+\node[unit, minimum width=45mm, minimum height=41mm, inner sep=0pt] (enc) at (88.5,-33.5) {};
+\node[utitle] at (88.5,-16.3) {Shared RHGN encoder};
+\foreach \x/\t/\s in {72.6/op/\symop, 81.6/ma/\symma, 90.6/mo/\symmo} {
+  \draw[framelt, line width=0.4pt, fill=white, rounded corners=0.6mm] ({\x-4.2},-22.5) rectangle ({\x+4.2},-18.7);
+  \s{\x-2.1}{-20.6}
+  \node[stext, anchor=west] at ({\x-0.5},-20.6) {\t};}
+\node[stext, anchor=west] at (96.6,-20.6) {projection};
+\draw[keyunit] (68.5,-25.4) rectangle (108.5,-46.2);
+% one bar per typed layer, applied top to bottom; the swatch shows sender, relation
+% and receiver in the symbols of the projection row
+\newcommand{\layer}[3]{% y, swatch code, relation name
+  \draw[framelt, line width=0.4pt, fill=white, rounded corners=0.5mm] (70.5,{#1-1.6}) rectangle (106.5,{#1+1.6});
+  #2
+  \node[stext, anchor=west] at (84.6,#1) {#3};}
+\layer{-29.4}{\draw[prec] (74.3,-29.4) -- (79.3,-29.4); \symop{73.0}{-29.4} \symop{80.6}{-29.4}}{precedence}
+\layer{-33.5}{\draw[reco] (74.6,-33.5) -- (79.4,-33.5); \symmo{73.0}{-33.5} \symma{80.6}{-33.5}
+  \fill[oiorange!45] (101.9,-34.5) -- (103.0,-32.7) -- (104.1,-34.5) -- cycle;
+  \draw[oiorange!80!black, line width=0.4pt] (101.9,-34.5) -- (103.0,-32.7) -- (104.1,-34.5);}{reconfiguration}
+\layer{-37.6}{\draw[capa] (74.8,-37.6) -- (79.3,-37.6); \symmo{73.0}{-37.6} \symop{80.6}{-37.6}}{capability}
+\layer{-41.7}{\draw[elig] (74.3,-41.7) -- (79.4,-41.7); \symop{73.0}{-41.7} \symma{80.6}{-41.7}}{eligibility}
+\node[stext] at (88.5,-50.8) {mean pooling and MLP give $\mathbf{h}^{g}$};
+% the two agents of Figure 2: design choice 3
+\draw[keyunit] (115,-13) rectangle (161,-54);
+\node[unit, minimum width=42.5mm, minimum height=14mm, inner sep=0pt] (up) at (138,-23.0) {};
+\begin{scope}[shift={(121.3,-22.4)}, scale=0.66, transform shape]
+  \pic at (0,0) {agent=oivermilion}; \pic at (0,-4.4) {module=modC};
+\end{scope}
+\node[font=\footnotesize\bfseries, anchor=west, inner sep=0pt] at (126.3,-18.4) {Upper agent};
+\node[stext, anchor=west, align=left] at (126.3,-24.6) {cell--module pairs $\mathcal{A}^{u}$\\long-term effect\\actor $f^{u}$, critic $V^{u}$};
+\node[unit, minimum width=42.5mm, minimum height=14mm, inner sep=0pt] (low) at (138,-44.0) {};
+\begin{scope}[shift={(121.3,-43.4)}, scale=0.66, transform shape]
+  \pic at (0,0) {agent=oiblue}; \pic at (0,-4.9) {workpiece=opcol};
+\end{scope}
+\node[font=\footnotesize\bfseries, anchor=west, inner sep=0pt] at (126.3,-39.4) {Lower agent};
+\node[stext, anchor=west, align=left] at (126.3,-45.6) {cell--operation pairs $\mathcal{A}^{\ell}$\\short-term choice\\actor $f^{\ell}$, critic $V^{\ell}$};
+% ================================================================ flows of one epoch
+\draw[main] (sim.east |- 0,-27.5) -- (graph.west |- 0,-27.5);
+\draw[main] (graph.east |- 0,-27.5) -- (enc.west |- 0,-27.5);
+\draw[main] (enc.east |- 0,-33.5) -- (115,-33.5);
+\draw[restrict] (up.south) -- (low.north);
+\node[font=\scriptsize, anchor=west, inner sep=0pt] at (139.6,-33.5) {$a^{u}$ restricts $\mathcal{A}^{\ell}$};
+% the joint action closes the loop above the units
+\node[ticket=oivermilion!80!black] (ja) at (119,-8.3) {\tickettext{joint action $(m,\alpha,m',o)$}};
+\draw[line width=0.9pt] (150,-13) |- (ja.east);
+\draw[main, rounded corners=2pt] (ja.west) -- (16,-8.3) -- (sim.north);
+\node[lbl] at (62,-8.3) {executed, clock advances to $\tau_{k+1}$, common reward $r_k$};
+% ================================================================ ablation tags
+\node[tag] at (48,-13) {w/o Heterogeneity};
+\node[tag] at (98.6,-25.4) {w/o EdgeAttn};
+\node[tag] at (88.5,-46.2) {w/o Graph};
+\node[tag] at (130,-13) {w/o Hierarchy};
+% ================================================================ training
+\node[unit, minimum width=47.5mm, minimum height=25mm, inner sep=0pt] (wrk) at (26.25,-82.5) {};
+\node[utitle] at (26.25,-72.6) {$W$ rollout workers};
+\foreach \x in {9.8,22.0,41.5} \pic[scale=0.5] at (\x,-79.3) {simulator};
+\node[stext] at (31.8,-79.3) {$\cdots$};
+\node[stext] at (9.8,-85.6) {$w=1$};
+\node[stext] at (22.0,-85.6) {$w=2$};
+\node[stext] at (41.5,-85.6) {$w=W$};
+\node[stext] at (26.25,-91.0) {one trajectory each with a frozen copy of $\theta$};
+\node[unit, minimum width=51mm, minimum height=25mm, inner sep=0pt] (buf) at (80.5,-82.5) {};
+\node[utitle] at (80.5,-72.6) {One trajectory stream per level};
+\foreach \y/\c/\l/\a in {-78.6/oivermilion/upper/u, -84.4/oiblue/lower/\ell} {
+  \node[stext, anchor=west] at (57.5,\y) {\l};
+  \foreach \s in {0,...,7} \draw[framelt, line width=0.3pt, fill=\c!22] ({66+3.2*\s},{\y-1.6}) rectangle ({66+3.2*(\s+1)},{\y+1.6});
+  \draw[-{Stealth[length=1.4mm]}, line width=0.6pt, draw=framec] (92.3,\y) -- (96.0,\y);
+  \node[font=\footnotesize, inner sep=0pt] at (99.5,\y) {$\hat{A}^{\a}$};}
+\node[stext] at (80.5,-91.0) {GAE, normalized over the merged buffer};
+\node[unit, minimum width=48.5mm, minimum height=25mm, inner sep=0pt] (upd) at (135.25,-82.5) {};
+\node[utitle] at (135.25,-72.6) {Clipped policy update};
+\node[utext] at (135.25,-78.6) {$\mathcal{L}^{u}(\theta)$ and $\mathcal{L}^{\ell}(\theta)$};
+\node[stext] at (135.25,-84.2) {clip, value and entropy terms};
+\node[stext] at (135.25,-91.0) {one shared $\theta$ for encoder, actors, critics};
+\draw[main] (wrk.east) -- (buf.west);
+\draw[main] (buf.east) -- (upd.west);
+% the update reaches the encoder and both agents through the gap between the panels
+\draw[feedback] (138,-70) -- (138,-60) -- (92,-60) -- (92,-54);
+\draw[feedback] (138,-60) -- (150,-60) -- (150,-54);
+\fill (138,-60) circle (0.45);
+\node[lbl] at (115,-60) {updated $\theta$};
+% ================================================================ legend
+\def\yLg{-101.2}
+\draw[main] (2,\yLg) -- ++(7,0) node[right=1pt, font=\scriptsize] {data flow};
+\draw[restrict] (25,\yLg) -- ++(7,0) node[right=1pt, font=\scriptsize] {restriction of the lower candidate list};
+\draw[feedback] (78,\yLg) -- ++(7,0) node[right=1pt, font=\scriptsize] {parameter update};
+\draw[keyunit] (108,{\yLg-1.8}) rectangle (114,{\yLg+1.8});
+\node[font=\scriptsize, anchor=west, inner sep=0pt] at (115.5,\yLg) {design choice};
+\node[tag, anchor=west] at (134,\yLg) {w/o $\cdot$};
+\node[font=\scriptsize, anchor=west, inner sep=0pt] at (143.6,\yLg) {ablated variant};
+\end{tikzpicture}
+\end{document}

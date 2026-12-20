@@ -1,0 +1,195 @@
+% Figure 4 of the paper: the two action spaces of Section 4.2.3 and the
+% pointwise scoring of Eq. (26). Replaces the Visio export
+% figures/fig-action-mask.pdf, which stays in the paper repository untouched.
+% Route B of the opt-paper-scifig skill (style contract v2), drawn 1:1 at
+% 162 mm, with the pictograms of Figure 2 (cells, modules, agents).
+%
+% The two candidate sets are worked out for one example state of instance C1
+% (data/M4_A3_R4_J2, indices from 1) by Eqs. (24) and (25):
+%   cells    m1 idle holding a1, m2 busy holding a2, m3 idle holding a2,
+%            m4 idle and empty; hostable modules m1 {a1,a3}, m2 {a1,a2},
+%            m3 {a1,a2}, m4 {a2,a3}
+%   modules  a1 serves o11 o12 o21 o31 o32 o42, a2 serves o12 o22 o41,
+%            a3 serves o31 o32 o42
+%   buffers  jobs wait for o11, o12, o21 and o41 only
+%   upper    A^u = {(m1,a1) keep, (m3,a1), (m3,a2) keep, (m4,a2)}
+%   lower    a^u = (m3,a1) changes the module of m3, so
+%            A^l = {(m1,o11), (m1,o12), (m1,o21)}, and (m3,o12), (m3,o41)
+%            are the pairs the restriction removes
+% Compile from figures/src/ (pdflatex fig-action-sets.tex), then run
+%   python ../figcheck.py fig-action-sets.pdf
+% which must report 0 FAIL and 0 note. scripts/make_schematics.py does both and
+% copies the PDF to the paper's figures/ folder.
+\documentclass[border=2pt]{standalone}
+\input{../scifig-preamble-v2}
+\input{../scifig-pictograms}
+\begin{document}
+\begin{tikzpicture}[x=1mm, y=1mm,
+    ptitle/.style={font=\footnotesize\bfseries, anchor=west, inner sep=0pt},
+    hdr/.style={font=\footnotesize, inner sep=0pt},
+    why/.style={font=\scriptsize, inner sep=0pt, text=oigray!85!black},
+    note/.style={font=\scriptsize, inner sep=0pt},
+    flow/.style={-{Stealth[length=1.6mm]}, line width=0.6pt, draw=framec},
+    vec/.style={line width=0.4pt, draw=framec}]
+% ================================================================ grid
+% panels (a) [0,62] and (b) [65,162] from y = 0 to -62; legend rows -66.4 and
+% -71.6; panel (c) [0,162] from y = -75.5 to -106. Matrix rows y = -22.6 ...
+% -52.0 are shared by (a) and (b), so a cell keeps its row in both lists.
+\def\yA{-22.6}\def\yB{-32.4}\def\yC{-42.2}\def\yD{-52.0}
+\newcommand{\panel}[6]{% x0, x1, y0 (top), y1 (bottom), colour, title
+  \fill[#5!6, rounded corners=3pt] (#1,#3) rectangle (#2,#4);
+  \fill[#5!26] (#1,{#3-4.6}) -- (#1,{#3-1.06}) arc (180:90:1.06) -- ({#2-1.06},#3) arc (90:0:1.06) -- (#2,{#3-4.6}) -- cycle;
+  \draw[#5!75!black, line width=0.5pt, rounded corners=3pt] (#1,#3) rectangle (#2,#4);
+  \draw[#5!75!black, line width=0.4pt] (#1,{#3-4.6}) -- (#2,{#3-4.6});
+  \node[ptitle, text=#5!45!black] at ({#1+2},{#3-2.3}) {#6};}
+\panel{0}{62}{0}{-62}{oivermilion}{(a) Upper agent reconfigures a cell}
+\panel{65}{162}{0}{-62}{oiblue}{(b) Lower agent dispatches an operation, given $a^{u}=(m_3,\alpha_1)$}
+\panel{0}{162}{-75.5}{-106}{framelt}{(c) Pointwise scoring of a candidate list}
+% ---------------------------------------------------------------- entry of a candidate matrix
+% #1 x, #2 y, #3 width, #4 kind (enu, keep, sel, non, exc), #5 text of a non entry
+\newcommand{\entry}[5]{%
+  \edef\ekind{#4}\def\kenu{enu}\def\kkeep{keep}\def\ksel{sel}\def\knon{non}\def\kexc{exc}%
+  \ifx\ekind\knon
+    \draw[oigray!45, line width=0.3pt, fill=oigray!10, rounded corners=0.6mm] ({#1-#3/2},{#2-4.1}) rectangle ({#1+#3/2},{#2+4.1});
+    \node[why] at (#1,#2) {#5};
+  \fi
+  \ifx\ekind\kexc
+    \draw[oivermilion!80!black, line width=0.5pt, fill=oivermilion!12, rounded corners=0.6mm] ({#1-#3/2},{#2-4.1}) rectangle ({#1+#3/2},{#2+4.1});
+    \pic[scale=0.85] at (#1,#2) {cross};
+  \fi
+  \ifx\ekind\kenu
+    \draw[framec, line width=0.5pt, fill=white, rounded corners=0.6mm] ({#1-#3/2},{#2-4.1}) rectangle ({#1+#3/2},{#2+4.1});
+    \pic at ({#1-0.1},{#2+0.2}) {tick};
+  \fi
+  \ifx\ekind\kkeep
+    \draw[framec, line width=0.5pt, fill=white, rounded corners=0.6mm] ({#1-#3/2},{#2-4.1}) rectangle ({#1+#3/2},{#2+4.1});
+    \pic at ({#1-0.1},{#2+1.5}) {tick};
+    \node[note] at (#1,{#2-2.1}) {keep};
+  \fi
+  \ifx\ekind\ksel
+    \draw[oiorange!85!black, line width=1.1pt, fill=white, rounded corners=0.6mm] ({#1-#3/2},{#2-4.1}) rectangle ({#1+#3/2},{#2+4.1});
+    \pic at ({#1-0.1},{#2+1.5}) {tick};
+    \node[note] at (#1,{#2-2.1}) {$a^{u}$};
+  \fi}
+% ================================================================ (a) upper candidates: cells x modules
+% upper agent in the corner, as in Figure 2
+\begin{scope}[shift={(8,-12.4)}, scale=0.7, transform shape]
+  \pic at (0,0) {agent=oivermilion}; \pic at (0,-4.4) {module=modC};
+\end{scope}
+% column heads: the three modules of C1
+\foreach \x/\c/\j in {33/modA/1, 43/modB/2, 53/modC/3} {
+  \pic[scale=1.15] at (\x,-13.6) {module=\c};
+  \node[hdr] at (\x,-16.2) {$\alpha_{\j}$};}
+% row heads: the cells in the example state
+\newcommand{\cellhead}[5]{% y, module colour or none, busy (1/0), first line, second line
+  \begin{scope}[shift={(6.6,{#1-4.1})}, scale=0.37, transform shape]
+    \pic at (0,0) {station=0};
+    \ifx#2n\pic at (0,9.75) {emptyslot=framelt};\else\pic at (0,9.75) {module=#2}; \pic at (0,9.75) {tooltip};\fi
+    \ifnum#3=1 \pic at (0,4.9) {workpiece=opcol};\fi
+  \end{scope}
+  \node[hdr, anchor=west] at (11.8,{#1+1.7}) {#4};
+  \node[why, anchor=west] at (11.8,{#1-1.9}) {#5};}
+\cellhead{\yA}{modA}{0}{$m_1$ idle}{holds $\alpha_1$}
+\cellhead{\yB}{modB}{1}{$m_2$ busy}{holds $\alpha_2$}
+\cellhead{\yC}{modB}{0}{$m_3$ idle}{holds $\alpha_2$}
+\cellhead{\yD}{n}{0}{$m_4$ idle}{empty}
+% candidates by Eq. (24)
+\entry{33}{\yA}{9}{keep}{} \entry{43}{\yA}{9}{non}{---}  \entry{53}{\yA}{9}{non}{$b=0$}
+\entry{33}{\yB}{9}{non}{busy} \entry{43}{\yB}{9}{non}{busy} \entry{53}{\yB}{9}{non}{busy}
+\entry{33}{\yC}{9}{sel}{}  \entry{43}{\yC}{9}{keep}{}  \entry{53}{\yC}{9}{non}{---}
+\entry{33}{\yD}{9}{non}{---} \entry{43}{\yD}{9}{enu}{}   \entry{53}{\yD}{9}{non}{$b=0$}
+\node[note, anchor=east] at (57.5,-59.2) {$|\mathcal{A}^{u}| = 4$ candidates};
+% ================================================================ (b) lower candidates: cells x operation types
+\begin{scope}[shift={(70.2,-12.4)}, scale=0.62, transform shape]
+  \pic at (0,0) {agent=oiblue}; \pic at (0,-4.9) {workpiece=opcol};
+\end{scope}
+\foreach \y/\i in {\yA/1, \yB/2, \yC/3, \yD/4} \node[hdr] at (72,\y) {$m_{\i}$};
+% column heads: operation types with their waiting jobs (bar height = buffer level)
+\foreach \k/\o/\b in {0/11/0.75, 1/12/0.45, 2/21/0.6, 3/22/0, 4/31/0, 5/32/0, 6/41/0.5, 7/42/0} {
+  \pgfmathsetmacro{\x}{80.5+10.3*\k}
+  \fill[opcol!85!black] ({\x-1.4},-14.2) rectangle ({\x+1.4},{-14.2+6*\b});
+  \draw[framec, line width=0.4pt] ({\x-1.4},-14.2) rectangle ({\x+1.4},-8.2);
+  \node[hdr] at (\x,-16.6) {$o_{\o}$};}
+% candidates by Eq. (25), given a^u = (m3, a1)
+\foreach \k/\t/\w in {0/enu/, 1/enu/, 2/enu/, 3/non/---, 4/non/$b=0$, 5/non/$b=0$, 6/non/---, 7/non/$b=0$}
+  {\entry{80.5+10.3*\k}{\yA}{9.3}{\t}{\w}}
+\foreach \k in {0,...,7} {\entry{80.5+10.3*\k}{\yB}{9.3}{non}{busy}}
+\foreach \k/\t/\w in {0/non/---, 1/exc/, 2/non/---, 3/non/$b=0$, 4/non/---, 5/non/---, 6/exc/, 7/non/---}
+  {\entry{80.5+10.3*\k}{\yC}{9.3}{\t}{\w}}
+\foreach \k in {0,...,7} {\entry{80.5+10.3*\k}{\yD}{9.3}{non}{---}}
+\node[note, anchor=west] at (75.85,-59.2) {$|\mathcal{A}^{\ell}| = 3$ candidates};
+\node[note, anchor=east] at (157.25,-59.2) {If the list is empty, only $a^{u}$ is executed.};
+% ================================================================ legend of the matrix entries
+\newcommand{\swatch}[4]{% x, y, width, kind; the text of a non swatch is set after it
+  \def\skind{#4}\def\kenu{enu}\def\kkeep{keep}\def\knon{non}\def\kexc{exc}\def\ksel{sel}%
+  \ifx\skind\kenu \draw[framec, line width=0.5pt, fill=white, rounded corners=0.5mm] (#1,{#2-2.2}) rectangle ({#1+#3},{#2+2.2});
+                  \pic[scale=0.7] at ({#1+#3/2},#2) {tick};\fi
+  \ifx\skind\kkeep \draw[framec, line width=0.5pt, fill=white, rounded corners=0.5mm] (#1,{#2-2.2}) rectangle ({#1+#3},{#2+2.2});
+                  \node[note] at ({#1+#3/2},#2) {keep};\fi
+  \ifx\skind\kexc \draw[oivermilion!80!black, line width=0.5pt, fill=oivermilion!12, rounded corners=0.5mm] (#1,{#2-2.2}) rectangle ({#1+#3},{#2+2.2});
+                  \pic[scale=0.6] at ({#1+#3/2},#2) {cross};\fi
+  \ifx\skind\knon \draw[oigray!45, line width=0.3pt, fill=oigray!10, rounded corners=0.5mm] (#1,{#2-2.2}) rectangle ({#1+#3},{#2+2.2});\fi
+  \ifx\skind\ksel \draw[oiorange!85!black, line width=1.1pt, fill=white, rounded corners=0.5mm] (#1,{#2-2.2}) rectangle ({#1+#3},{#2+2.2});\fi}
+\def\yLa{-66.4}\def\yLb{-71.6}
+\swatch{2}{\yLa}{6}{enu}    \node[note, anchor=west] at (9.5,\yLa) {enumerated, feasible};
+\swatch{33}{\yLa}{8}{keep}  \node[note, anchor=west] at (42.5,\yLa) {keep the mounted module, zero time and cost};
+\swatch{93}{\yLa}{6}{sel}   \node[note, anchor=west] at (100.5,\yLa) {sampled action};
+\swatch{119}{\yLa}{6}{exc}  \node[note, anchor=west] at (126.5,\yLa) {excluded, $a^{u}$ reconfigures it};
+\node[note, anchor=west] at (2,\yLb) {never enumerated};
+\swatch{24}{\yLb}{8}{non}   \node[why] at (28,\yLb) {busy};  \node[note, anchor=west] at (33.5,\yLb) {cell busy};
+\swatch{52}{\yLb}{8}{non}   \node[why] at (56,\yLb) {---};   \node[note, anchor=west] at (61.5,\yLb) {incompatible module};
+\swatch{90}{\yLb}{8}{non}   \node[why] at (94,\yLb) {$b=0$}; \node[note, anchor=west] at (99.5,\yLb) {no job waiting};
+\fill[opcol!85!black] (124.6,{\yLb-2.2}) rectangle (127.4,{\yLb+0.6});
+\draw[framec, line width=0.4pt] (124.6,{\yLb-2.2}) rectangle (127.4,{\yLb+2.2});
+\node[note, anchor=west] at (129,\yLb) {waiting jobs $b_o$};
+% ================================================================ (c) pointwise scoring of the lower list
+% The header carries Eq. (26) for both levels, the rows work it out for the
+% lower list. The policy is written without theta, because a symbol with both
+% a superscript and a subscript fails figcheck.
+\def\ra{-87.0}\def\rb{-93.2}\def\rc{-99.4}
+\node[font=\scriptsize, anchor=east, inner sep=0pt] at (160,-77.8)
+  {$\pi^{\bullet}(a \mid s) = \operatorname{softmax}_{a \in \mathcal{A}^{\bullet}} f^{\bullet}([\,\mathbf{h}_a \,\|\, \mathbf{h}^{g} \,\|\, \phi^{\bullet}(a)\,]),\quad \bullet \in \{u, \ell\}$};
+\node[note] at (11.5,-82.4) {list $\mathcal{A}^{\ell}$};
+\node[note] at (31,-82.4) {$\mathbf{h}_a$};
+\node[note] at (40,-82.4) {$\mathbf{h}^{g}$};
+\node[note] at (47,-82.4) {$\phi^{\ell}(a)$};
+\foreach \y/\o in {\ra/11, \rb/12, \rc/21} {
+  \draw[framec, line width=0.4pt, fill=white, rounded corners=0.8mm] (3,{\y-2.3}) rectangle (20,{\y+2.3});
+  \fill[opcol] (3.25,{\y-2.05}) rectangle (4.3,{\y+2.05});
+  \node[hdr] at (12.2,\y) {$(m_1, o_{\o})$};
+  \draw[flow] (20.6,\y) -- (25.0,\y);
+  \fill[oisky!45] (25.5,{\y-1.8}) rectangle (36.5,{\y+1.8});
+  \fill[oigray!25] (36.5,{\y-1.8}) rectangle (43.5,{\y+1.8});
+  \fill[oiorange!35] (43.5,{\y-1.8}) rectangle (50.5,{\y+1.8});
+  \draw[vec] (25.5,{\y-1.8}) rectangle (50.5,{\y+1.8});
+  \draw[vec] (36.5,{\y-1.8}) -- (36.5,{\y+1.8}) (43.5,{\y-1.8}) -- (43.5,{\y+1.8});
+  \draw[flow] (51.0,\y) -- (55.5,\y);
+  \draw[flow] (70.5,\y) -- (75.0,\y);
+  \draw[flow] (89.5,\y) -- (93.3,\y);}
+% one network scores every candidate, so the list may have any length
+\draw[framec, line width=0.6pt, fill=oisky!18, rounded corners=1.5pt] (56,-84.2) rectangle (70,-102.2);
+\node[hdr] at (63,-86.6) {$f^{\ell}$};
+\pic[scale=1.25] at (63,-94.0) {policy};
+\node[why] at (63,-100.3) {shared};
+\draw[framec, line width=0.6pt, fill=white, rounded corners=1.5pt] (75.5,-84.2) rectangle (89,-102.2);
+\node[hdr] at (82.25,-91.6) {softmax};
+\node[why, align=center] at (82.25,-95.6) {over the\\list};
+% probabilities; the sampled action is framed
+\node[note] at (102,-82.4) {$\pi^{\ell}(a \mid s)$};
+\foreach \y/\l in {\ra/8.5, \rb/14, \rc/5} \fill[oiblue!55] (94.5,{\y-1.6}) rectangle ({94.5+\l},{\y+1.6});
+\draw[oiorange!85!black, line width=1.1pt, rounded corners=0.4mm] (93.9,{\rb-2.2}) rectangle (109.1,{\rb+2.2});
+\node[note, anchor=west] at (110.3,\rb) {$a^{\ell}$};
+% batched update: lists of several epochs padded to one length
+\node[note] at (130.5,-82.4) {batched update};
+\foreach \y/\n in {\ra/4, \rb/3, \rc/2}
+  \foreach \s in {1,...,4} {
+    \pgfmathsetmacro{\xs}{118.5+6.2*(\s-1)}
+    \ifnum\s>\n
+      \draw[oigray!60, line width=0.3pt, fill=oigray!18] (\xs,{\y-2.0}) rectangle ({\xs+5.6},{\y+2.0});
+      \node[why] at ({\xs+2.8},\y) {$-\infty$};
+    \else
+      \draw[framec, line width=0.3pt, fill=oiblue!22] (\xs,{\y-2.0}) rectangle ({\xs+5.6},{\y+2.0});
+    \fi}
+\node[note, align=left, anchor=west] at (144.6,-93.2) {padded\\slots are\\masked};
+\end{tikzpicture}
+\end{document}
