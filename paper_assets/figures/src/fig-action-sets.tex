@@ -143,13 +143,16 @@
 \draw[framec, line width=0.4pt] (124.6,{\yLb-2.2}) rectangle (127.4,{\yLb+2.2});
 \node[note, anchor=west] at (129,\yLb) {waiting jobs $b_o$};
 % ================================================================ (c) pointwise scoring of the lower list
+% The header carries Eq. (26) for both levels, the rows work it out for the
+% lower list. The policy is written without theta, because a symbol with both
+% a superscript and a subscript fails figcheck.
 \def\ra{-87.0}\def\rb{-93.2}\def\rc{-99.4}
 \node[font=\scriptsize, anchor=east, inner sep=0pt] at (160,-77.8)
-  {$\pi_\theta(a \mid s) = \operatorname{softmax}_{a \in \mathcal{A}} f_\theta([\,\mathbf{h}_a \,\|\, \mathbf{h}^{g} \,\|\, \phi(a)\,])$};
+  {$\pi^{\bullet}(a \mid s) = \operatorname{softmax}_{a \in \mathcal{A}^{\bullet}} f^{\bullet}([\,\mathbf{h}_a \,\|\, \mathbf{h}^{g} \,\|\, \phi^{\bullet}(a)\,]),\quad \bullet \in \{u, \ell\}$};
 \node[note] at (11.5,-82.4) {list $\mathcal{A}^{\ell}$};
 \node[note] at (31,-82.4) {$\mathbf{h}_a$};
 \node[note] at (40,-82.4) {$\mathbf{h}^{g}$};
-\node[note] at (47,-82.4) {$\phi(a)$};
+\node[note] at (47,-82.4) {$\phi^{\ell}(a)$};
 \foreach \y/\o in {\ra/11, \rb/12, \rc/21} {
   \draw[framec, line width=0.4pt, fill=white, rounded corners=0.8mm] (3,{\y-2.3}) rectangle (20,{\y+2.3});
   \fill[opcol] (3.25,{\y-2.05}) rectangle (4.3,{\y+2.05});
@@ -165,14 +168,14 @@
   \draw[flow] (89.5,\y) -- (93.3,\y);}
 % one network scores every candidate, so the list may have any length
 \draw[framec, line width=0.6pt, fill=oisky!18, rounded corners=1.5pt] (56,-84.2) rectangle (70,-102.2);
-\node[hdr] at (63,-86.6) {$f_\theta$};
+\node[hdr] at (63,-86.6) {$f^{\ell}$};
 \pic[scale=1.25] at (63,-94.0) {policy};
 \node[why] at (63,-100.3) {shared};
 \draw[framec, line width=0.6pt, fill=white, rounded corners=1.5pt] (75.5,-84.2) rectangle (89,-102.2);
 \node[hdr] at (82.25,-91.6) {softmax};
 \node[why, align=center] at (82.25,-95.6) {over the\\list};
 % probabilities; the sampled action is framed
-\node[note] at (102,-82.4) {$\pi_\theta(a \mid s)$};
+\node[note] at (102,-82.4) {$\pi^{\ell}(a \mid s)$};
 \foreach \y/\l in {\ra/8.5, \rb/14, \rc/5} \fill[oiblue!55] (94.5,{\y-1.6}) rectangle ({94.5+\l},{\y+1.6});
 \draw[oiorange!85!black, line width=1.1pt, rounded corners=0.4mm] (93.9,{\rb-2.2}) rectangle (109.1,{\rb+2.2});
 \node[note, anchor=west] at (110.3,\rb) {$a^{\ell}$};
