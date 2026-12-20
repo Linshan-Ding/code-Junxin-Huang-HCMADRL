@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Learning curves of HCMAGRL against the deep reinforcement learning baselines
+"""Learning curves of HMAGRL against the deep reinforcement learning baselines
 and against its ablated variants, at equal weights, in two views.
 
 fig_convergence_rl, fig_convergence_ablation (Figures 7 and 8)
@@ -10,12 +10,12 @@ fig_convergence_rl, fig_convergence_ablation (Figures 7 and 8)
     Per episode the thin line is the median over the 27 instances, the thick
     line its 21-episode centred moving average and the band the interquartile
     range. An episode is not a unit of equal interaction, since a run of
-    HCMAGRL collects four or six trajectories per episode, an ablated variant
+    HMAGRL collects four or six trajectories per episode, an ablated variant
     four and a baseline one. The vertical lines mark the median episodes at
-    which HCMAGRL reaches the family budget at equal weights, read from
+    which HMAGRL reaches the family budget at equal weights, read from
     budget_aligned.csv as make_tables.py reads them: with six workers (left)
     and four (right) against the baselines, and with six against the ablated
-    variants, since with four, as the variants run, HCMAGRL reaches that budget
+    variants, since with four, as the variants run, HMAGRL reaches that budget
     only in the last episodes of training. The insets of the ablation figure
     enlarge episodes 100 to 500, where the variants differ by a few percent.
 
@@ -40,10 +40,10 @@ import pandas as pd
 from matplotlib.ticker import FixedLocator, FormatStrFormatter, NullLocator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scifig_style import (FULL_MM, data_dir, episode_axis, learning_curves,  # noqa: E402
+from scifig_style import (FULL_MM, read_data, episode_axis, learning_curves,  # noqa: E402
                           save, style, use_scifig)
 
-OURS = "HCMAGRL"
+OURS = "HMAGRL"
 RL = [OURS, "DDQN", "EDQN", "SAC", "D-DRL"]
 ABLATION = [OURS, "w/o EdgeAttn", "w/o Hierarchy", "w/o Heterogeneity", "w/o Graph"]
 COST_TICKS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16]
@@ -66,7 +66,7 @@ ZOOM_TR = {MS_TR: ((1.05, 1.27), [1.1, 1.15, 1.2, 1.25]),
 
 
 def budget_episodes(bud: pd.DataFrame, family: str) -> dict[int, float]:
-    """Median episode, over the instances at equal weights, at which HCMAGRL
+    """Median episode, over the instances at equal weights, at which HMAGRL
     reaches the family budget, by its number of rollout workers."""
     f = bud[(bud.alignment == "family") & (bud.window == 36) & (bud.method == OURS)
             & (bud.family == family) & (bud.alpha_t == 0.5)]
@@ -203,15 +203,15 @@ def transition_figure(df, methods, stem, xmax, zoom=False) -> None:
 
 
 def main():
-    conv = pd.read_csv(data_dir() / "convergence.csv")
+    conv = read_data("convergence.csv")
     conv = conv[conv.weight == "balanced"]
-    bud = pd.read_csv(data_dir() / "budget_aligned.csv")
+    bud = read_data("budget_aligned.csv")
     base, abl = budget_episodes(bud, "baseline"), budget_episodes(bud, "ablation")
     assert abl[4] >= 490, "the caption of Figure 8 places this budget at the end of training"
     episode_figure(conv, RL, "fig_convergence_rl", [base[6], base[4]])
     episode_figure(conv, ABLATION, "fig_convergence_ablation", [abl[6]], zoom=True)
 
-    curves = pd.read_csv(data_dir() / "budget_curves.csv")
+    curves = read_data("budget_curves.csv")
     transition_figure(curves[curves.family == "baseline"], RL, "fig_convergence_rl_budget",
                       xmax=10)
     transition_figure(curves[curves.family == "ablation"], ABLATION,

@@ -14,10 +14,9 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scifig_style import FULL_MM, OI, data_dir, save, use_scifig  # noqa: E402
+from scifig_style import FULL_MM, OI, read_data, save, use_scifig  # noqa: E402
 
 ADD = (15, 41, 60)   # module 0, time_add_fuzzy
 REM = (19, 33, 49)   # module 0, time_rem_fuzzy
@@ -67,7 +66,7 @@ def main():
     ax.legend(loc="upper left", fontsize=7, ncol=1, handlelength=1.8,
               borderaxespad=0.3)
 
-    inst = pd.read_csv(data_dir() / "instances.csv")
+    inst = read_data("instances.csv")
     for ax, col, xlabel in ((axes[1], "avg_reconfig_time", "Mean defuzzified time"),
                             (axes[2], "avg_fuzzy_spread", "Mean spread $u-\\ell$")):
         ax.hist(inst[col], bins=9, color=OI["blue"], alpha=0.6,

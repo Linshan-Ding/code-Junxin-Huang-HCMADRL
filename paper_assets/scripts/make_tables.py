@@ -38,6 +38,8 @@ PAPER = paper_root()
 TABLES = PAPER / "tables"
 MACROS = PAPER / "macros"
 
+# The data key of the proposed method, the working name under which the runs
+# were made. The tables print the name of the paper, HMAGRL (TEX below).
 OURS = "HCMAGRL"
 ABLATION = ["w/o EdgeAttn", "w/o Hierarchy", "w/o Heterogeneity", "w/o Graph"]
 RL = ["DDQN", "EDQN", "SAC", "D-DRL"]
@@ -45,11 +47,11 @@ ORDER = [OURS] + ABLATION + RL
 
 # Method label -> LaTeX label used in the tables.
 TEX = {
-    OURS: r"\textbf{HCMAGRL}",
-    "w/o EdgeAttn": r"HCMAGRL$-$A",
-    "w/o Hierarchy": r"HCMAGRL$-$H",
-    "w/o Heterogeneity": r"HCMAGRL$-$T",
-    "w/o Graph": r"HCMAGRL$-$G",
+    OURS: r"\textbf{HMAGRL}",
+    "w/o EdgeAttn": r"HMAGRL$-$A",
+    "w/o Hierarchy": r"HMAGRL$-$H",
+    "w/o Heterogeneity": r"HMAGRL$-$T",
+    "w/o Graph": r"HMAGRL$-$G",
     "DDQN": "DDQN", "EDQN": "EDQN", "SAC": "SAC", "D-DRL": "D-DRL",
 }
 # Macro-safe names (LaTeX control sequences may only contain letters).
@@ -183,11 +185,11 @@ Method & $C_{\max}$ & $Z$ & $C_{\max}$ & $Z$ & $C_{\max}$ & $Z$ & $C_{\max}$ & $
         put(f"Makespan{SLUG[m]}", f"{d.makespan_mean.mean():.1f}")
         put(f"Cost{SLUG[m]}", f"{d.cost_mean.mean():.1f}")
 
-    # Section 5.3 and Appendix C state these orderings of the table
+    # Section 5.2.2 and Appendix C state these orderings of the table
     ms = {m: cells[cells.method == m].makespan_mean.mean() for m in ORDER}
     cost = {m: cells[cells.method == m].cost_mean.mean() for m in ORDER}
     group = {(m, M): cells[(cells.method == m) & (cells.M == M)] for m in ORDER for M in (4, 8, 12)}
-    assert ms[OURS] == min(ms.values()), "HCMAGRL has the shortest overall makespan"
+    assert ms[OURS] == min(ms.values()), "HMAGRL has the shortest overall makespan"
     shortest = {M: min(ORDER, key=lambda m: group[m, M].makespan_mean.mean()) for M in (4, 8, 12)}
     assert shortest[4] == OURS and shortest[12] == OURS and shortest[8] != OURS, shortest
     for M in (4, 8, 12):
@@ -204,7 +206,7 @@ Method & $C_{\max}$ & $Z$ & $C_{\max}$ & $Z$ & $C_{\max}$ & $Z$ & $C_{\max}$ & $
 
 
 def tradeoff_macros(cells: pd.DataFrame) -> None:
-    """How the objectives respond to the weight (Figure 9, Section 5.5).
+    """How the objectives respond to the weight (Figure 9, Section 5.2.4).
 
     As in the figure, each instance is divided by its own value at
     alpha_t = 0.5 and the ratios are averaged over the instances.
@@ -216,9 +218,9 @@ def tradeoff_macros(cells: pd.DataFrame) -> None:
         rel[m] = (p["makespan_mean"].div(p["makespan_mean"][0.5], axis=0).mean(),
                   p["cost_mean"].div(p["cost_mean"][0.5], axis=0).mean())
     ms, cost = rel[OURS]
-    assert (np.diff(ms.to_numpy()) < 0).all(), "the makespan of HCMAGRL falls with alpha_t"
+    assert (np.diff(ms.to_numpy()) < 0).all(), "the makespan of HMAGRL falls with alpha_t"
     assert cost[0.0] > cost[0.25] and (np.diff(cost.loc[0.25:].to_numpy()) > 0).all(), \
-        "the cost of HCMAGRL rises from alpha_t = 0.25 on and is higher at 0 than at 0.25"
+        "the cost of HMAGRL rises from alpha_t = 0.25 on and is higher at 0 than at 0.25"
     drop = {m: 1.0 - rel[m][0][1.0] / rel[m][0][0.0] for m in [OURS] + ABLATION}
     dev = max((rel[m][0] - 1.0).abs().max() for m in RL)
     assert min(drop[m] for m in ABLATION) > 0.1 and dev < 0.05
@@ -229,17 +231,17 @@ def tradeoff_macros(cells: pd.DataFrame) -> None:
 
 # --------------------------------------------------------------------------
 def gap_macros(pair: pd.DataFrame) -> None:
-    """Mean relative gaps of HCMAGRL over the 135 settings at 500 episodes,
-    which Table main_results reports per cell count and Section 5.3 quotes."""
+    """Mean relative gaps of HMAGRL over the 135 settings at 500 episodes,
+    which Table main_results reports per cell count and Section 5.2.2 quotes."""
     for _, r in pair.iterrows():
         tag = {"makespan": "Ms", "cost": "Cost"}[r.metric]
         put(f"Gap{tag}{SLUG[r.method_b]}", f"{abs(r.rel_gap_pct):.1f}\\%")
-        assert r.rel_gap_pct < 0 or r.method_b in ABLATION, f"{r.method_b} beats HCMAGRL on {r.metric}"
+        assert r.rel_gap_pct < 0 or r.method_b in ABLATION, f"{r.method_b} beats HMAGRL on {r.metric}"
     put("NCells", str(int(pair.n_pairs.iloc[0])))
 
 
 # --------------------------------------------------------------------------
-# The scalarized objective with the instance as the unit (Section 5.7)
+# The scalarized objective with the instance as the unit (Section 5.2.5)
 # --------------------------------------------------------------------------
 # tag, alignment, window: the three alignments of the main table and the
 # shorter window that the appendix checks them with
@@ -264,10 +266,10 @@ def holm(p: np.ndarray) -> np.ndarray:
 
 def family_test(bud: pd.DataFrame, alignment: str, window: int, family: str,
                 weights: tuple | None = None) -> dict:
-    """HCMAGRL against the other four methods of a family, one block per instance.
+    """HMAGRL against the other four methods of a family, one block per instance.
 
     The statistic of an instance is the mean over its weights of
-    log(F_HCMAGRL / F_X), negative when HCMAGRL is better. Restricted to the
+    log(F_HMAGRL / F_X), negative when HMAGRL is better. Restricted to the
     weights 0 and 1 it is the log ratio of the raw objective, which needs no
     reference. Exact Wilcoxon signed-rank tests are Holm-corrected over the
     four comparisons, and the Friedman test ranks the five methods within
@@ -335,17 +337,17 @@ def budget_tables(bud: pd.DataFrame) -> None:
 \toprule
  & """ + head + r""" \\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
-HCMAGRL versus & $\Delta$ (\%) & Better & $p$ & $\Delta$ (\%) & Better & $p$ &
+HMAGRL versus & $\Delta$ (\%) & Better & $p$ & $\Delta$ (\%) & Better & $p$ &
  $\Delta$ (\%) & Better & $p$ \\
 \midrule
 """ + "\n".join(rows[:-1]) + r"""
 \bottomrule
-\multicolumn{10}{l}{\footnotesize For each instance, the ratio of the $F$ of HCMAGRL to that
+\multicolumn{10}{l}{\footnotesize For each instance, the ratio of the $F$ of HMAGRL to that
  of the compared method is averaged geometrically} \\
 \multicolumn{10}{l}{\footnotesize over the five weights. $\Delta$ is the median of this mean
  over the 27 instances, minus one, so negative values} \\
-\multicolumn{10}{l}{\footnotesize favor HCMAGRL. Better counts the instances out of 27 in
- which HCMAGRL has the lower $F$. The $p$ values come} \\
+\multicolumn{10}{l}{\footnotesize favor HMAGRL. Better counts the instances out of 27 in
+ which HMAGRL has the lower $F$. The $p$ values come} \\
 \multicolumn{10}{l}{\footnotesize from exact Wilcoxon signed-rank tests, Holm-corrected
  within each family. $^{*}p<0.05$, $^{**}p<0.01$, $^{***}p<0.001$.} \\
 \end{tabular}""")
@@ -401,7 +403,7 @@ Method & """ + " & ".join(ALIGN_HEAD[t].split(",")[0] for t, _, _ in ALIGNMENTS)
  \multicolumn{2}{c}{500 episodes} & \multicolumn{2}{c}{Family budget} &
  \multicolumn{2}{c}{480 trajectories} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}
-HCMAGRL versus & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ \\
+HMAGRL versus & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ \\
 \midrule
 """ + "\n".join(rows[:-1]) + r"""
 \bottomrule
@@ -426,7 +428,7 @@ HCMAGRL versus & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ & Bet
         for m, x in r["methods"].items():
             put(f"SingleBetter{tag}{SLUG[m]}", str(x["better"]))
             put(f"SinglePHolm{tag}{SLUG[m]}", p_relation(x["p_holm"]))
-    # single-objective settings alone (Section 5.7): the baselines stay separated,
+    # single-objective settings alone (Section 5.2.5): the baselines stay separated,
     # the flat variant leads at equal budget, the typed graph only at 500 episodes
     for tag, _, _ in ALIGNMENTS:
         sb, sa = single[tag, "baseline"]["methods"], single[tag, "ablation"]["methods"]
@@ -476,7 +478,7 @@ HCMAGRL versus & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ & Bet
     put("FlatBetterTraj", str(27 - res["Traj", "ablation"]["methods"]["w/o Hierarchy"]["better"]))
 
     # weight by weight at the family budget, the flat variant leads only where
-    # cost is the sole objective (Section 5.4)
+    # cost is the sole objective (Section 5.2.3)
     s = bud[(bud.alignment == "family") & (bud.family == "ablation") & (bud.window == 36)]
     f = s.pivot_table(index=["instance_id", "alpha_t"], columns="method", values="F")
     ours_better = (f[OURS] < f["w/o Hierarchy"]).groupby(level=1).sum()
@@ -539,7 +541,7 @@ HCMAGRL versus & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ & Bet
     put("CalibAblMax", pct(cal[ABLATION].max()))
     smallest_gap = min(abs(x["delta"]) for x in res["Eval", "baseline"]["methods"].values())
     assert cal.abs().max() < smallest_gap / 2, "calibration error comparable with the gaps"
-    # Within the ablation family the calibration is not small (Section 5.1). Read on
+    # Within the ablation family the calibration is not small (Section 5.1.3). Read on
     # the training values instead of the evaluation at 500 episodes, every comparison
     # keeps its direction, but the median gap moves by as much as the gaps themselves.
     abl_gaps = [abs(x["delta"]) for x in res["Budget", "ablation"]["methods"].values()]
@@ -568,7 +570,7 @@ HCMAGRL versus & Better & $p$ & Better & $p$ & Better & $p$ & Better & $p$ & Bet
     put("MatchedBetterMin", str(min(better)))
     put("MatchedBetterMax", str(max(better)))
     assert all(b > len(four) / 2 for b in better)
-    # evaluated values at matched trajectories favor the typed graph most (Section 5.4)
+    # evaluated values at matched trajectories favor the typed graph most (Section 5.2.3)
     het = better[ABLATION.index("w/o Heterogeneity")]
     assert het == max(better), better
     put("MatchedBetterNoHet", str(het))
@@ -649,7 +651,7 @@ Size $m\times n$ & """ + head + " & " + head + r""" \\
 \bottomrule
 \multicolumn{11}{l}{\footnotesize Makespan on the public RMSSP benchmark. The
  metaheuristic results are those of their source under its two termination} \\
-\multicolumn{11}{l}{\footnotesize criteria, and HCMAGRL is a single set of
+\multicolumn{11}{l}{\footnotesize criteria, and HMAGRL is a single set of
  results compared against both. Best value per block in bold.} \\
 \end{tabular}""")
     write(TABLES / "benchmark.tex", body)
@@ -662,8 +664,8 @@ Size $m\times n$ & """ + head + " & " + head + r""" \\
             # Reported as a magnitude; the direction is stated in words.
             put(f"BenchGap{tag}{a}", f"{abs(100 * (ours - v) / v):.1f}\\%")
     put("BenchOurs", f"{ours:.1f}")
-    # Section 5.6: under the evaluation limit DABC leads on every size with ten
-    # jobs and HCMAGRL on every size with twenty
+    # Section 5.3: under the evaluation limit DABC leads on every size with ten
+    # jobs and HMAGRL on every size with twenty
     ev = {a: tab[("evaluations", a)] for a in ("DABC", OURS)}
     for s in sizes:
         n = int(s.split("x")[1])
@@ -732,7 +734,7 @@ def pareto_macros(pts: pd.DataFrame) -> None:
         put(f"FrontOurs{tag}", str(mine))
 
     # The lower cost of the flat variant is a shift of its averages, not of its
-    # front (Section 5.5): its lowest evaluated cost undercuts that of the full
+    # front (Section 5.2.4): its lowest evaluated cost undercuts that of the full
     # model on a minority of the instances.
     lo = pts.groupby(["instance_id", "method"]).cost.min().unstack()
     below = int((lo["w/o Hierarchy"] < lo[OURS]).sum())
@@ -754,13 +756,13 @@ def convergence_macros(conv: pd.DataFrame, curves: pd.DataFrame) -> None:
     Equal weights only, as in the figures. Figures 7 and 8 plot per training
     episode the median over the instances of value / common reference
     (convergence.csv). The final level of such a curve is the mean of that
-    median over the last FINAL_EPISODES episodes, and HCMAGRL has crossed the
+    median over the last FINAL_EPISODES episodes, and HMAGRL has crossed the
     baselines at the first episode after which its smoothed median stays below
     all of theirs on both objectives. The figures of Appendix C plot the same
     runs against environment transitions divided by the family budget
     (budget_curves.csv). There the level of a curve at the budget is its value
     at x = 1, and the crossing is read in the same way. The decision epochs
-    per episode of Section 5.8 come from convergence.csv as well. The text
+    per episode of Section 5.2.6 come from convergence.csv as well. The text
     states these orderings, so the script stops if a rerun overturns one of
     them.
     """
@@ -824,7 +826,7 @@ def convergence_macros(conv: pd.DataFrame, curves: pd.DataFrame) -> None:
         put(f"ConvBase{tag}Ours", f"{lv[OURS]:.2f}")
         put(f"ConvBase{tag}Min", f"{min(lv[m] for m in RL):.2f}")
         put(f"ConvBase{tag}Max", f"{max(lv[m] for m in RL):.2f}")
-        # HCMAGRL keeps improving after the baseline budget, in both views
+        # HMAGRL keeps improving after the baseline budget, in both views
         assert curve("baseline", OURS, metric)[1][-1] < lv[OURS]
         assert final(OURS, metric_e) < lv[OURS]
         av = {m: at_budget("ablation", m, metric) for m in [OURS] + ABLATION}
@@ -833,7 +835,7 @@ def convergence_macros(conv: pd.DataFrame, curves: pd.DataFrame) -> None:
     av_ms = {m: at_budget("ablation", m, ms) for m in [OURS] + ABLATION}
     av_cost = {m: at_budget("ablation", m, cost) for m in [OURS] + ABLATION}
     assert av_ms["w/o Hierarchy"] == max(av_ms.values()), "flat variant has the longest makespan"
-    assert av_ms[OURS] == min(av_ms.values()), "HCMAGRL has the shortest makespan"
+    assert av_ms[OURS] == min(av_ms.values()), "HMAGRL has the shortest makespan"
     assert av_cost["w/o Heterogeneity"] == max(av_cost.values()), "homogeneous graph costs most"
     assert abs(av_cost["w/o Hierarchy"] - av_cost[OURS]) < 0.02, "flat variant costs about as much"
 
@@ -854,7 +856,7 @@ def convergence_macros(conv: pd.DataFrame, curves: pd.DataFrame) -> None:
     assert cross < 0.5
     put("ConvCrossBudget", f"{100 * cross:.0f}\\%")
 
-    # decision epochs per episode, Section 5.8 (per-episode logs)
+    # decision epochs per episode, Section 5.2.6 (per-episode logs)
     b = conv[conv.weight == "balanced"]
     st = b[(b.method == OURS) & (b.metric == "steps_mean")].sort_values("episode")
     raw, smooth = st["median"].to_numpy(), st.median_smooth.to_numpy()
@@ -866,7 +868,7 @@ def convergence_macros(conv: pd.DataFrame, curves: pd.DataFrame) -> None:
 
 
 def model_check_macros(chk: pd.DataFrame, ident: pd.DataFrame) -> None:
-    """The model of Section 3.4 and the proposition of Section 4.5 checked on
+    """The model of Section 3.4 and the proposition of Section 4.2.4 checked on
     the recorded schedules and returns (scripts/verify_model_accounting.py)."""
     main = chk[chk.study == "main"]
     case = chk[chk.study == "case formal"]

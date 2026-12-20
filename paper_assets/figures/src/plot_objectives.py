@@ -9,12 +9,11 @@ import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scifig_style import FULL_MM, data_dir, save, style, use_scifig  # noqa: E402
+from scifig_style import FULL_MM, read_data, save, style, use_scifig  # noqa: E402
 
-ORDER = ["HCMAGRL", "w/o Graph", "w/o Hierarchy", "w/o EdgeAttn",
+ORDER = ["HMAGRL", "w/o Graph", "w/o Hierarchy", "w/o EdgeAttn",
          "w/o Heterogeneity", "EDQN", "D-DRL", "DDQN", "SAC"]
 SHORT = {"w/o Heterogeneity": "w/o Hetero."}
 
@@ -39,7 +38,7 @@ def panel(ax, df, col, ylabel):
 
 
 def main():
-    df = pd.read_csv(data_dir() / "eval_cells.csv")
+    df = read_data("eval_cells.csv")
     use_scifig(FULL_MM, FULL_MM * 0.40)
     fig, axes = plt.subplots(1, 2, constrained_layout=True)
     panel(axes[0], df, "makespan_mean", "Makespan ratio to best method")

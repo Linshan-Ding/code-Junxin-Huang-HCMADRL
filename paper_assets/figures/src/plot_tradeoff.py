@@ -11,12 +11,11 @@ import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scifig_style import FULL_MM, data_dir, save, style, use_scifig  # noqa: E402
+from scifig_style import FULL_MM, read_data, save, style, use_scifig  # noqa: E402
 
-METHODS = ["HCMAGRL", "w/o Hierarchy", "w/o Graph", "DDQN", "SAC"]
+METHODS = ["HMAGRL", "w/o Hierarchy", "w/o Graph", "DDQN", "SAC"]
 
 
 def normalize(df, col):
@@ -27,7 +26,7 @@ def normalize(df, col):
 
 
 def main():
-    df = pd.read_csv(data_dir() / "eval_cells.csv")
+    df = read_data("eval_cells.csv")
     df = df[df.method.isin(METHODS)].copy()
     df["m_rel"] = normalize(df, "makespan_mean")
     df["c_rel"] = normalize(df, "cost_mean")

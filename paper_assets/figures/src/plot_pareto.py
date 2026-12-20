@@ -21,21 +21,20 @@ import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scifig_style import FULL_MM, data_dir, save, style, use_scifig  # noqa: E402
+from scifig_style import FULL_MM, read_data, save, style, use_scifig  # noqa: E402
 
-RL = ["DDQN", "EDQN", "SAC", "D-DRL", "HCMAGRL"]
+RL = ["DDQN", "EDQN", "SAC", "D-DRL", "HMAGRL"]
 ABLATION = ["w/o EdgeAttn", "w/o Hierarchy", "w/o Heterogeneity", "w/o Graph",
-            "HCMAGRL"]
+            "HMAGRL"]
 # Ours is drawn last so that it sits on top of the other clouds; the legend is
 # reordered to put it first.
 
 RL_CIDS = ["C11", "C18", "C21", "C23", "C24", "C25"]
 ABL_CIDS = ["C3", "C5", "C17", "C19", "C20", "C21"]
 
-OURS = "HCMAGRL"
+OURS = "HMAGRL"
 PAD = 0.08
 
 
@@ -97,8 +96,8 @@ def figure(df, methods, cids, dims, stem):
 
 
 def main():
-    df = pd.read_csv(data_dir() / "pareto_points.csv")
-    inst = pd.read_csv(data_dir() / "instances.csv").set_index("cid")
+    df = read_data("pareto_points.csv")
+    inst = read_data("instances.csv").set_index("cid")
     dims = {c: (inst.at[c, "M"], inst.at[c, "A"], inst.at[c, "R"])
             for c in inst.index}
     figure(df, RL, RL_CIDS, dims, "fig_pareto_rl")

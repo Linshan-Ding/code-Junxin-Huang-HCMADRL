@@ -34,15 +34,14 @@ import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import pandas as pd
 import seaborn as sns
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scifig_style import FULL_MM, MM, data_dir, save  # noqa: E402
+from scifig_style import FULL_MM, MM, read_data, save  # noqa: E402
 
 RL = ["DDQN", "EDQN", "SAC", "D-DRL"]
 ABLATION = ["w/o EdgeAttn", "w/o Hierarchy", "w/o Heterogeneity", "w/o Graph"]
-OURS = "HCMAGRL"
+OURS = "HMAGRL"
 
 # Two instances a figure, the richest fronts of each family: 19 and 25
 # non-dominated points against the baselines, 46 and 20 against the ablations.
@@ -95,7 +94,7 @@ def load_records(cid: str, methods):
     seeds, so that this figure and the reported dominance counts are built from
     one table.
     """
-    df = pd.read_csv(data_dir() / "pareto_points.csv")
+    df = read_data("pareto_points.csv")
     df = df[(df.cid == cid) & (df.method.isin(methods))]
     return df.rename(columns={"makespan": "Makespan", "cost": "Cost",
                               "method": "Method"})
@@ -260,7 +259,7 @@ def figure(cids, methods, dims, stem):
 
 
 def main():
-    inst = pd.read_csv(data_dir() / "instances.csv").set_index("cid")
+    inst = read_data("instances.csv").set_index("cid")
     dims = {c: (inst.at[c, "M"], inst.at[c, "A"], inst.at[c, "R"])
             for c in inst.index}
     figure(RL_CIDS, [OURS] + RL, dims, "fig_pareto_joint_rl")

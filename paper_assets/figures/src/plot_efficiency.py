@@ -13,13 +13,12 @@ import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from scifig_style import (FULL_MM, OI, data_dir, episode_axis, learning_curves,  # noqa: E402
+from scifig_style import (FULL_MM, OI, read_data, episode_axis, learning_curves,  # noqa: E402
                           save, style, use_scifig)
 
-METHODS = ["HCMAGRL", "w/o Heterogeneity", "w/o Hierarchy", "w/o EdgeAttn",
+METHODS = ["HMAGRL", "w/o Heterogeneity", "w/o Hierarchy", "w/o EdgeAttn",
            "w/o Graph", "SAC"]
 
 # The shared palette gives the ablations and the baselines the same four
@@ -35,12 +34,12 @@ def estyle(method: str) -> dict:
 
 
 def main():
-    rt = pd.read_csv(data_dir() / "runtime.csv")
+    rt = read_data("runtime.csv")
     rt = rt[rt.method.isin(METHODS)]
     agg = (rt.groupby(["method", "M"])
              .agg(sec=("sec_per_episode", "mean"), sd=("sec_per_episode", "std"))
              .reset_index())
-    conv = pd.read_csv(data_dir() / "convergence.csv")
+    conv = read_data("convergence.csv")
     conv = conv[conv.weight == "balanced"]
 
     use_scifig(FULL_MM, FULL_MM * 0.38)

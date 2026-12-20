@@ -47,10 +47,16 @@ OI = {
     "black": "#000000",
 }
 
+# The data files key the proposed method as "HCMAGRL", the working name under
+# which the runs were made. The paper calls it HMAGRL, and read_data renames it
+# on reading, so every figure prints the name of the paper.
+OURS = "HMAGRL"
+DATA_NAMES = {"HCMAGRL": OURS}
+
 # One fixed visual identity per method, used in EVERY figure of the paper.
 # Our method is always blue/solid/circle; ablations warm; DRL baselines cool.
 STYLE = {
-    "HCMAGRL":           dict(color=OI["blue"],      ls="-",             marker="o"),
+    OURS:                dict(color=OI["blue"],      ls="-",             marker="o"),
     "w/o EdgeAttn":      dict(color=OI["vermilion"], ls="--",            marker="s"),
     "w/o Hierarchy":     dict(color=OI["green"],     ls=":",             marker="^"),
     "w/o Heterogeneity": dict(color=OI["orange"],    ls="-.",            marker="D"),
@@ -67,7 +73,7 @@ STYLE = {
 }
 
 HATCH = {
-    "HCMAGRL": "", "w/o EdgeAttn": "///", "w/o Hierarchy": "...",
+    OURS: "", "w/o EdgeAttn": "///", "w/o Hierarchy": "...",
     "w/o Heterogeneity": "\\\\\\", "w/o Graph": "xxx",
     "DDQN": "///", "EDQN": "...", "SAC": "\\\\\\", "D-DRL": "xxx",
 }
@@ -86,7 +92,7 @@ def style(method: str) -> dict:
 # learning curve is solid, and sparse markers on the thick line carry the
 # redundant encoding that the line style carries in the other figures.
 
-def learning_curves(ax, df, methods, metric, styles=None, logx=False, ours="HCMAGRL"):
+def learning_curves(ax, df, methods, metric, styles=None, logx=False, ours=None):
     """Draw the learning curves of `methods` from rows of convergence.csv.
 
     `df` holds a single weight. Per method, metric and episode it needs the
@@ -94,6 +100,7 @@ def learning_curves(ax, df, methods, metric, styles=None, logx=False, ours="HCMA
     last so that it sits on top. `styles` overrides the colour or marker of a
     method within one figure.
     """
+    ours = ours or OURS
     order = [m for m in methods if m != ours] + [m for m in methods if m == ours]
     for k, m in enumerate(order):
         d = df[(df.method == m) & (df.metric == metric)].sort_values("episode")
@@ -207,3 +214,13 @@ def paper_root() -> Path:
 
 def data_dir() -> Path:
     return Path(__file__).resolve().parent / "data"
+
+
+def read_data(name: str, **kw):
+    """One CSV of figures/data, with the method names of the paper."""
+    import pandas as pd
+    df = pd.read_csv(data_dir() / name, **kw)
+    for col in df.columns:
+        if not pd.api.types.is_numeric_dtype(df[col]):
+            df[col] = df[col].replace(DATA_NAMES)
+    return df
