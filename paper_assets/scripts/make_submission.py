@@ -11,7 +11,9 @@ from macros/results.tex; the journal-fit citations come from cas-refs.bib. Nothi
 about the authors is typed twice. The author block of main.tex is written to
 frontmatter-authors.tex in the CAS syntax, or left empty when `anonymous: true`
 (the manuscript then also carries the class's doubleblind option, which check.py
-verifies).
+verifies). An anonymous title page also carries what the manuscript then
+withholds: the CRediT roles, the repository address (`repository:`) and the
+competing-interest declaration.
 
 The paper repository is the sibling checkout by default, or $HCMAGRL_PAPER.
 """
@@ -173,10 +175,12 @@ def aff_line(f: dict) -> str:
 
 
 # ---------------------------------------------------------------- title page
-# The page carries only what identifies the authors: by-line blocks (every
+# The page carries what identifies the authors: by-line blocks (every
 # affiliation of an author, in order), the biographies and the
 # acknowledgments. CRediT, the competing-interest declaration and the data
-# availability statement are sections of the manuscript, not of this page.
+# availability statement are sections of the manuscript. Under
+# double-anonymized review the manuscript withholds the roles and the
+# repository address, and this page carries them (see `withheld` below).
 blocks = []
 for a in authors:
     orcid_line = f"ORCID: {esc(a['orcid'])}\\par\n" if a.get("orcid") else "\\par\n"
@@ -192,9 +196,30 @@ d = cfg.get("declarations", {})
 bios = [a for a in authors if a.get("bio")] if elsevier else []
 # The biographies follow the by-line blocks on the same page run.
 bio_page = ("\\vspace{1.4em}\n" + "".join(f"{{\\bfseries {esc(a['name'])}}} {esc(a['bio'])}\\par\n\\vspace{{0.6em}}\n" for a in bios)) if bios else ""
+# Under double-anonymized review the \ifnum\theblind>0 branches of main.tex
+# withhold the CRediT roles, the repository address and the acknowledgments,
+# and the reviewer copy says that the repository address is on the title page.
+# This page therefore carries them, in the order of the manuscript's back
+# matter, with the competing-interest declaration that the title page holds
+# when no separate declaration file is uploaded.
+withheld = ""
+if anonymous:
+    if not cfg.get("repository"):
+        sys.exit("[FAIL] anonymous: true needs repository: in submission.yaml -- the reviewer copy of "
+                 "main.tex says that the repository address is on the title page")
+    roles = [a for a in authors if a.get("credit")]
+    if roles:
+        withheld += ("\\section*{CRediT authorship contribution statement}\n"
+                     + "".join(f"{esc(a['name'])}: {esc(a['credit'])}.\\par\n" for a in roles))
+    if d.get("competing_interests"):
+        withheld += "\\section*{Declaration of competing interest}\n" + esc(d["competing_interests"]) + "\n"
+    # ragged right, so that the address can break after a slash instead of
+    # running into the margin
+    withheld += ("\\section*{Data availability}\n{\\raggedright The data and code are available at "
+                 f"\\url{{{cfg['repository']}}}.\\par}}\n")
 title_tex = fill((TPL / "Title_Page.tpl.tex").read_text(encoding="utf-8"), dict(
     title=esc(title), author_blocks="".join(blocks), corr_plural="s" if len(corr) > 1 else "",
-    acknowledgments=ack, bio_page=bio_page))
+    withheld=withheld, acknowledgments=ack, bio_page=bio_page))
 
 # ---------------------------------------------------------------- cover letter
 cl = cfg["cover_letter"]

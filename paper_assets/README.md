@@ -106,7 +106,7 @@ figures/src/fig-{architecture,hetero-graph,action-sets,hmagrl-framework,edge-att
 | [scripts/make_industrial_macros.py](scripts/make_industrial_macros.py) | 论文仓库 `tables/industrial_results.tex` 与 `industrial_runtime.tex` | 覆盖论文仓库 `macros/industrial-results.tex`，与 run_07 共用 `industrial_case/macros.py` 的公式 |
 | [scripts/make_industrial_figures.py](scripts/make_industrial_figures.py) | `industrial_case/figures/fig_industrial_system.tex`、论文仓库两张工业结果表、本目录 `figures/data/industrial/plotted.json` | 覆盖论文仓库 `figures/fig_industrial_{system,performance,gantt}.pdf` 与两张工业结果表（只改方法名，数值不变） |
 | [scripts/recover_industrial_plots.py](scripts/recover_industrial_plots.py) | 论文仓库指定历史版本中审计导出的 `fig_industrial_performance.pdf` 与 `fig_industrial_gantt.pdf` | 写入本目录 `figures/data/industrial/plotted.json`；核对不通过时不写出 |
-| [scripts/make_submission.py](scripts/make_submission.py) | 论文仓库 `submission.yaml`（作者信息唯一来源）、`main.tex` 的标题、`cas-refs.bib`、本目录 `templates/*.tpl.tex` | 覆盖论文仓库 `submission/{Title_Page,Cover_Letter}.{tex,pdf}` 与 `frontmatter-authors.tex`（`main.tex` 输入的作者块；`anonymous: true` 时为空）；`declarations.title_page_sentence: false` 时投稿信省去“另附标题页”一句，匿名投稿始终保留；投稿信正文两段，第一段依次写研究问题（`problem`）、本刊近作及其缺口（`fit_topic`、`fit_citekeys`、`fit_gap`）和本文在问题与方法上的不同（`idea`），第二段只写与哪些方法对比并胜出（`result`），`fit_close` 与 `significance` 留空时省略 |
+| [scripts/make_submission.py](scripts/make_submission.py) | 论文仓库 `submission.yaml`（作者信息唯一来源）、`main.tex` 的标题、`cas-refs.bib`、本目录 `templates/*.tpl.tex` | 覆盖论文仓库 `submission/{Title_Page,Cover_Letter}.{tex,pdf}` 与 `frontmatter-authors.tex`（`main.tex` 输入的作者块；`anonymous: true` 时为空）；`anonymous: true` 时标题页另印正文隐去的 CRediT 分工、数据与代码地址（`repository`）和利益冲突声明；`declarations.title_page_sentence: false` 时投稿信省去“另附标题页”一句，匿名投稿始终保留；投稿信正文三段，依次写研究问题与建模（`problem`），方法与定性结果（`idea`、`result`），本刊近作、本文在其上的推进与读者契合（`fit_topic`、`fit_citekeys`、`fit_gap`、`significance`），`fit_close` 与 `significance` 留空时省略 |
 | `figures/src/plot_*.py` | 本目录的聚合 CSV；部分示例数值直接定义在绘图脚本中 | 覆盖论文仓库同名 PDF，以及本目录 `figures/_proofs/` 中的 PNG |
 | [scripts/make_schematics.py](scripts/make_schematics.py) | `figures/src/` 下图 2 至图 6 的五个源码（`fig-architecture`、`fig-hetero-graph`、`fig-action-sets`、`fig-hmagrl-framework`、`fig-edge-attention`）、`figures/scifig-preamble-v2.tex`、`figures/scifig-pictograms.tex` | 在临时目录逐个编译（固定 `SOURCE_DATE_EPOCH`、去掉 PDF 尾部 ID，源码不变则 PDF 逐字节相同），`figures/figcheck.py` 零 FAIL 零 note 且宽度不超过版心 164.6 mm 才放行；覆盖论文仓库 `figures/` 下的同名 PDF，目检稿写入本目录 `figures/_proofs/` |
 | [scripts/check.py](scripts/check.py) | 论文源码、图文件、参考文献、最新 `main.log`，以及 `submission.yaml` 与生成的投稿件 | 打印 15 项检查结果（一致性、投稿硬性限制、双盲匿名、投稿包一致性），不修改稿件 |
@@ -213,7 +213,7 @@ finally {
     Pop-Location
 }
 
-& $Python .\scripts\check.py --paper $env:HCMAGRL_PAPER --venue jms
+& $Python .\scripts\check.py --paper $env:HCMAGRL_PAPER --venue eaai
 if ($LASTEXITCODE -ne 0) { throw '论文一致性检查未通过。' }
 ```
 
@@ -240,7 +240,7 @@ python3 scripts/make_schematics.py
     cd "$HCMAGRL_PAPER"
     latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 )
-python3 scripts/check.py --paper "$HCMAGRL_PAPER" --venue jms
+python3 scripts/check.py --paper "$HCMAGRL_PAPER" --venue eaai
 ```
 
 ## 图表风格与命名
@@ -273,12 +273,12 @@ python3 scripts/check.py --paper "$HCMAGRL_PAPER" --venue jms
 
 ## 一致性检查与验证边界
 
-`check.py` 覆盖 13 类检查：标签与引用、浮动体引用、图文件存在性、参考文献键与引用、图片缩放、编译日志中的未定义引用和溢出、浮动体定位参数，以及摘要、highlights、关键词和标题约束。
+`check.py` 覆盖 15 类检查：标签与引用、浮动体引用、图文件存在性、参考文献键与引用、图片缩放、编译日志中的未定义引用和溢出、浮动体定位参数，摘要、highlights、关键词和标题约束，以及双盲稿的匿名检查和投稿包与正文的一致性。
 
-检查器默认使用 `jms` 规则；`--venue` 还接受 `aei`、`cie`、`elsevier`、`ieee-trans`、`rcim`。这些是脚本内置规则，不能代替投稿时的期刊要求核对。`--paper` 可覆盖 `HCMAGRL_PAPER`，例如：
+检查器默认使用 `eaai` 规则：双盲评审，启用匿名检查；摘要、highlights 与关键词上限暂用 Elsevier 通用值，尚未与 EAAI 投稿指南核对。`--venue` 还接受 `acme`、`aei`、`cie`、`cii`、`elsevier`、`ieee-trans`、`jms`、`rcim`。这些是脚本内置规则，不能代替投稿时的期刊要求核对。`--paper` 可覆盖 `HCMAGRL_PAPER`，例如：
 
 ```powershell
-& $Python .\scripts\check.py --paper $env:HCMAGRL_PAPER --venue jms
+& $Python .\scripts\check.py --paper $env:HCMAGRL_PAPER --venue eaai
 ```
 
 需要先成功编译论文，生成最新的 `main.log`；缺少日志会报 `FAIL`。出现 `FAIL` 时退出码为 1，无失败时打印 `all checks passed.` 并以 0 退出。部分问题只输出 `note`，例如未引用的文献条目、较大的 overfull hbox 和标题长度提示，仍应人工检查。该脚本不验证实验统计结论，也不能替代 PDF 版面与 PNG 图像的目检。
