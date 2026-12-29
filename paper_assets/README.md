@@ -199,7 +199,7 @@ PDF 写入 `$env:HCMAGRL_PAPER\figures`，PNG 目检稿写入本目录 `figures/
 if ($LASTEXITCODE -ne 0) { throw '示意图编译或 figcheck 未通过，见 figures/_proofs/*.check.png。' }
 ```
 
-论文中的示意图都由本目录的 TikZ 源码生成：图 2 至图 6（`fig-architecture`、`fig-hetero-graph`、`fig-action-sets`、`fig-hmagrl-framework`、`fig-edge-attention`）由 `make_schematics.py` 编译，共用 `scifig-pictograms.tex` 中的图元、节点符号与关系线型；图 15 工业产线图（`fig_industrial_system`）由 `make_industrial_figures.py` 编译。图 3 至图 6 早先的 Visio 导出图（`fig-graph-state`、`fig-action-mask`、`fig-framework`、`fig-attention`）仍保存在论文仓库，但正文不再引用；`figures/src/` 下与它们同名的 `.tex` 是更早的 TikZ 草稿，不参与构建，不要编译后复制过去，否则会覆盖这些 Visio 导出图。
+论文中的示意图都由本目录的 TikZ 源码生成：图 2 至图 6（`fig-architecture`、`fig-hetero-graph`、`fig-action-sets`、`fig-hmagrl-framework`、`fig-edge-attention`）由 `make_schematics.py` 编译，共用 `scifig-pictograms.tex` 中的图元、节点符号与关系线型；图 15 工业产线图（`fig_industrial_system`）由 `make_industrial_figures.py` 编译。图 3 至图 6 早先的 Visio 导出图（`fig-graph-state`、`fig-action-mask`、`fig-framework`、`fig-attention`）正文不再引用，已从论文仓库删除，需要时可从论文仓库的 git 历史取回；`figures/src/` 下与它们同名的 `.tex` 是更早的 TikZ 草稿，不参与构建，也不要编译后复制到论文仓库。
 
 ### 编译论文并检查
 
@@ -216,6 +216,14 @@ finally {
 & $Python .\scripts\check.py --paper $env:HCMAGRL_PAPER --venue eaai
 if ($LASTEXITCODE -ne 0) { throw '论文一致性检查未通过。' }
 ```
+
+论文仓库只保存 Overleaf 编译和投稿需要的文件，不带说明文档。与它有关的几点记在这里：
+
+- `main.pdf` 和 `submission/*.pdf` 不纳入版本管理。论文仓库与 Overleaf 同步，每次生成都会变化的二进制文件容易与 Overleaf 端的修改冲突，投稿前在本地运行 `make_submission.py` 生成即可。
+- 双盲投稿要同时设置两处：`submission.yaml` 中的 `anonymous: true`，以及 `main.tex` 文档类的 `doubleblind` 选项。`check.py` 核对两者一致。
+- `cas-common.sty` 给 `\ead` 配的图标取自 Elsevier 模板包的 `thumbnails/`，论文仓库没有这个目录。`main.tex` 重定义了 `\Ginclude@graphics`，只跳过路径含 `thumbnails/` 的图片，其他图片缺失时照常报错。
+- `cas-common.sty` 把自己计算总页数前的 `\clearpage` 注释掉了，页脚总页数会少一页，所以 `main.tex` 改用 `lastpage` 宏包给出的总页数。
+- 日志中约 117 pt 的 overfull hbox 来自模板的 `\maketitle`，页面上没有可见溢出，`check.py` 只把它列为 note。
 
 ## Bash 等价流程
 
@@ -245,7 +253,7 @@ python3 scripts/check.py --paper "$HCMAGRL_PAPER" --venue eaai
 
 ## 图表风格与命名
 
-[figur[figures/scifig_style.py](figures/scifig_style.py) 为常规数据图设置颜色、线型、标记、字号和印刷尺寸；`save()` 统一输出论文 PDF 与本地 PNG。
+[figures/scifig_style.py](figures/scifig_style.py) 为常规数据图设置颜色、线型、标记、字号和印刷尺寸；`save()` 统一输出论文 PDF 与本地 PNG。
 
 图 2 系统架构图按 opt-paper-scifig 技能的路线 B 绘制，风格契约为 v2 [figures/scifig-preamble-v2.tex](figures/scifig-preamble-v2.tex)（newtx 字体、Okabe–Ito 配色、节点与线宽层级）。它是方法章的第一张图，也是全文唯一把车间现场和信息系统画在一起的图，所以没有用技能的图标模式，而是画成一幅车间场景插画，图元比方法章其它示意图更具体：
 
