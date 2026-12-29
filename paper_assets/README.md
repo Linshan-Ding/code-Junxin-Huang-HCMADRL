@@ -102,11 +102,11 @@ figures/src/fig-{architecture,hetero-graph,action-sets,hmagrl-framework,edge-att
 | --- | --- | --- |
 | [scripts/build_data.py](scripts/build_data.py) | `HCMAGRL_CODE` 下的算例、训练日志、评估明细及 Excel | 覆盖本目录 `figures/data/` 下对应的聚合 CSV |
 | [scripts/verify_model_accounting.py](scripts/verify_model_accounting.py) | 提交 `c2c632c` 父版本中的 135 个 HMAGRL 检查点（`git show` 读取，不加载 torch）、各运行的 `worker_details.csv`、工业案例 smoke 运行与 `figures/data/industrial/plotted.json` | 覆盖本目录 `figures/data/model_check.csv` 与 `return_identity.csv`；任何约束违反或目标值不符时以非零码退出 |
-| [scripts/make_tables.py](scripts/make_tables.py) | 本目录的聚合 CSV | 覆盖论文仓库 `tables/` 下生成的表格和 `macros/results.tex` |
+| [scripts/make_tables.py](scripts/make_tables.py) | 本目录的聚合 CSV | 覆盖论文仓库 `tables/` 下生成的表格和 `macros/results.tex`，文件不带注释头 |
 | [scripts/make_industrial_macros.py](scripts/make_industrial_macros.py) | 论文仓库 `tables/industrial_results.tex` 与 `industrial_runtime.tex` | 覆盖论文仓库 `macros/industrial-results.tex`，与 run_07 共用 `industrial_case/macros.py` 的公式 |
 | [scripts/make_industrial_figures.py](scripts/make_industrial_figures.py) | `industrial_case/figures/fig_industrial_system.tex`、论文仓库两张工业结果表、本目录 `figures/data/industrial/plotted.json` | 覆盖论文仓库 `figures/fig_industrial_{system,performance,gantt}.pdf` 与两张工业结果表（只改方法名，数值不变） |
 | [scripts/recover_industrial_plots.py](scripts/recover_industrial_plots.py) | 论文仓库指定历史版本中审计导出的 `fig_industrial_performance.pdf` 与 `fig_industrial_gantt.pdf` | 写入本目录 `figures/data/industrial/plotted.json`；核对不通过时不写出 |
-| [scripts/make_submission.py](scripts/make_submission.py) | 论文仓库 `submission.yaml`（作者信息唯一来源）、`main.tex` 的标题、`cas-refs.bib`、本目录 `templates/*.tpl.tex` | 覆盖论文仓库 `submission/{Title_Page,Cover_Letter}.{tex,pdf}` 与 `frontmatter-authors.tex`（`main.tex` 输入的作者块；`anonymous: true` 时为空）；`declarations.title_page_sentence: false` 时投稿信省去“另附标题页”一句，匿名投稿始终保留；投稿信正文两段，第一段依次写研究问题（`problem`）、本刊近作及其缺口（`fit_topic`、`fit_citekeys`、`fit_gap`）和本文在问题与方法上的不同（`idea`），第二段只写与哪些方法对比并胜出（`result`），`fit_close` 与 `significance` 留空时省略 |
+| [scripts/make_submission.py](scripts/make_submission.py) | 论文仓库 `submission.yaml`（作者信息唯一来源）、`main.tex` 的标题、`cas-refs.bib`、本目录 `templates/*.tpl.tex` | 覆盖论文仓库 `submission/{Title_Page,Cover_Letter}.{tex,pdf}` 与 `frontmatter-authors.tex`（`main.tex` 输入的作者块；`anonymous: true` 时为空文件），写出的文件不带注释；`anonymous: true` 时标题页另印正文隐去的 CRediT 分工、数据与代码地址（`repository`）和利益冲突声明；`declarations.title_page_sentence: false` 时投稿信省去“另附标题页”一句，匿名投稿也照此省去；`declarations.originality` 与 `all_authors_approved` 写成整句时替换标准句；投稿信正文三段，依次写研究问题与建模（`problem`），方法与定性结果（`idea`、`result`），本刊近作、本文在其上的推进与读者契合（`fit_statement` 或 `fit_topic`、`fit_citekeys`、`fit_gap`、`significance`）；`fit_statement` 非空时作为第三段开头原样印出，其中的 `\cite{key}` 印成作者–年份引文，所引文献须与 `fit_citekeys` 一致，信末参考文献列表只印这些文献；`fit_statement` 为空时由 `fit_topic` 生成开头；`fit_gap`、`fit_close` 与 `significance` 留空时省略；`closing` 为结尾致谢句，留空时用默认句 |
 | `figures/src/plot_*.py` | 本目录的聚合 CSV；部分示例数值直接定义在绘图脚本中 | 覆盖论文仓库同名 PDF，以及本目录 `figures/_proofs/` 中的 PNG |
 | [scripts/make_schematics.py](scripts/make_schematics.py) | `figures/src/` 下图 2 至图 6 的五个源码（`fig-architecture`、`fig-hetero-graph`、`fig-action-sets`、`fig-hmagrl-framework`、`fig-edge-attention`）、`figures/scifig-preamble-v2.tex`、`figures/scifig-pictograms.tex` | 在临时目录逐个编译（固定 `SOURCE_DATE_EPOCH`、去掉 PDF 尾部 ID，源码不变则 PDF 逐字节相同），`figures/figcheck.py` 零 FAIL 零 note 且宽度不超过版心 164.6 mm 才放行；覆盖论文仓库 `figures/` 下的同名 PDF，目检稿写入本目录 `figures/_proofs/` |
 | [scripts/check.py](scripts/check.py) | 论文源码、图文件、参考文献、最新 `main.log`，以及 `submission.yaml` 与生成的投稿件 | 打印 15 项检查结果（一致性、投稿硬性限制、双盲匿名、投稿包一致性），不修改稿件 |
@@ -199,7 +199,7 @@ PDF 写入 `$env:HCMAGRL_PAPER\figures`，PNG 目检稿写入本目录 `figures/
 if ($LASTEXITCODE -ne 0) { throw '示意图编译或 figcheck 未通过，见 figures/_proofs/*.check.png。' }
 ```
 
-论文中的示意图都由本目录的 TikZ 源码生成：图 2 至图 6（`fig-architecture`、`fig-hetero-graph`、`fig-action-sets`、`fig-hmagrl-framework`、`fig-edge-attention`）由 `make_schematics.py` 编译，共用 `scifig-pictograms.tex` 中的图元、节点符号与关系线型；图 15 工业产线图（`fig_industrial_system`）由 `make_industrial_figures.py` 编译。图 3 至图 6 早先的 Visio 导出图（`fig-graph-state`、`fig-action-mask`、`fig-framework`、`fig-attention`）仍保存在论文仓库，但正文不再引用；`figures/src/` 下与它们同名的 `.tex` 是更早的 TikZ 草稿，不参与构建，不要编译后复制过去，否则会覆盖这些 Visio 导出图。
+论文中的示意图都由本目录的 TikZ 源码生成：图 2 至图 6（`fig-architecture`、`fig-hetero-graph`、`fig-action-sets`、`fig-hmagrl-framework`、`fig-edge-attention`）由 `make_schematics.py` 编译，共用 `scifig-pictograms.tex` 中的图元、节点符号与关系线型；图 15 工业产线图（`fig_industrial_system`）由 `make_industrial_figures.py` 编译。图 3 至图 6 早先的 Visio 导出图（`fig-graph-state`、`fig-action-mask`、`fig-framework`、`fig-attention`）正文不再引用，已从论文仓库删除，需要时可从论文仓库的 git 历史取回；`figures/src/` 下与它们同名的 `.tex` 是更早的 TikZ 草稿，不参与构建，也不要编译后复制到论文仓库。
 
 ### 编译论文并检查
 
@@ -213,9 +213,17 @@ finally {
     Pop-Location
 }
 
-& $Python .\scripts\check.py --paper $env:HCMAGRL_PAPER --venue jms
+& $Python .\scripts\check.py --paper $env:HCMAGRL_PAPER --venue eaai
 if ($LASTEXITCODE -ne 0) { throw '论文一致性检查未通过。' }
 ```
+
+论文仓库只保存 Overleaf 编译和投稿需要的文件，不带说明文档。与它有关的几点记在这里：
+
+- `main.pdf` 和 `submission/*.pdf` 不纳入版本管理。论文仓库与 Overleaf 同步，每次生成都会变化的二进制文件容易与 Overleaf 端的修改冲突，投稿前在本地运行 `make_submission.py` 生成即可。
+- 双盲投稿要同时设置两处：`submission.yaml` 中的 `anonymous: true`，以及 `main.tex` 文档类的 `doubleblind` 选项。`check.py` 核对两者一致。
+- `cas-common.sty` 给 `\ead` 配的图标取自 Elsevier 模板包的 `thumbnails/`，论文仓库没有这个目录。`main.tex` 重定义了 `\Ginclude@graphics`，只跳过路径含 `thumbnails/` 的图片，其他图片缺失时照常报错。
+- `cas-common.sty` 把自己计算总页数前的 `\clearpage` 注释掉了，页脚总页数会少一页，所以 `main.tex` 改用 `lastpage` 宏包给出的总页数。
+- 日志中约 117 pt 的 overfull hbox 来自模板的 `\maketitle`，页面上没有可见溢出，`check.py` 只把它列为 note。
 
 ## Bash 等价流程
 
@@ -240,12 +248,12 @@ python3 scripts/make_schematics.py
     cd "$HCMAGRL_PAPER"
     latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 )
-python3 scripts/check.py --paper "$HCMAGRL_PAPER" --venue jms
+python3 scripts/check.py --paper "$HCMAGRL_PAPER" --venue eaai
 ```
 
 ## 图表风格与命名
 
-[figur[figures/scifig_style.py](figures/scifig_style.py) 为常规数据图设置颜色、线型、标记、字号和印刷尺寸；`save()` 统一输出论文 PDF 与本地 PNG。
+[figures/scifig_style.py](figures/scifig_style.py) 为常规数据图设置颜色、线型、标记、字号和印刷尺寸；`save()` 统一输出论文 PDF 与本地 PNG。
 
 图 2 系统架构图按 opt-paper-scifig 技能的路线 B 绘制，风格契约为 v2 [figures/scifig-preamble-v2.tex](figures/scifig-preamble-v2.tex)（newtx 字体、Okabe–Ito 配色、节点与线宽层级）。它是方法章的第一张图，也是全文唯一把车间现场和信息系统画在一起的图，所以没有用技能的图标模式，而是画成一幅车间场景插画，图元比方法章其它示意图更具体：
 
@@ -273,12 +281,12 @@ python3 scripts/check.py --paper "$HCMAGRL_PAPER" --venue jms
 
 ## 一致性检查与验证边界
 
-`check.py` 覆盖 13 类检查：标签与引用、浮动体引用、图文件存在性、参考文献键与引用、图片缩放、编译日志中的未定义引用和溢出、浮动体定位参数，以及摘要、highlights、关键词和标题约束。
+`check.py` 覆盖 15 类检查：标签与引用、浮动体引用、图文件存在性、参考文献键与引用、图片缩放、编译日志中的未定义引用和溢出、浮动体定位参数，摘要、highlights、关键词和标题约束，以及双盲稿的匿名检查和投稿包与正文的一致性。
 
-检查器默认使用 `jms` 规则；`--venue` 还接受 `aei`、`cie`、`elsevier`、`ieee-trans`、`rcim`。这些是脚本内置规则，不能代替投稿时的期刊要求核对。`--paper` 可覆盖 `HCMAGRL_PAPER`，例如：
+检查器默认使用 `eaai` 规则：双盲评审，启用匿名检查；摘要、highlights 与关键词上限暂用 Elsevier 通用值，尚未与 EAAI 投稿指南核对。`--venue` 还接受 `acme`、`aei`、`cie`、`cii`、`elsevier`、`ieee-trans`、`jms`、`rcim`。这些是脚本内置规则，不能代替投稿时的期刊要求核对。`--paper` 可覆盖 `HCMAGRL_PAPER`，例如：
 
 ```powershell
-& $Python .\scripts\check.py --paper $env:HCMAGRL_PAPER --venue jms
+& $Python .\scripts\check.py --paper $env:HCMAGRL_PAPER --venue eaai
 ```
 
 需要先成功编译论文，生成最新的 `main.log`；缺少日志会报 `FAIL`。出现 `FAIL` 时退出码为 1，无失败时打印 `all checks passed.` 并以 0 退出。部分问题只输出 `note`，例如未引用的文献条目、较大的 overfull hbox 和标题长度提示，仍应人工检查。该脚本不验证实验统计结论，也不能替代 PDF 版面与 PNG 图像的目检。
