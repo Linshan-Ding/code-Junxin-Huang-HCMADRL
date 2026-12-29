@@ -13,7 +13,8 @@ frontmatter-authors.tex in the CAS syntax, or left empty when `anonymous: true`
 (the manuscript then also carries the class's doubleblind option, which check.py
 verifies). An anonymous title page also carries what the manuscript then
 withholds: the CRediT roles, the repository address (`repository:`) and the
-competing-interest declaration.
+competing-interest declaration. The rendered files carry no comments, as
+nothing in the paper repository does.
 
 The paper repository is the sibling checkout by default, or $HCMAGRL_PAPER.
 """
@@ -77,6 +78,25 @@ def fill(template: str, mapping: dict) -> str:
     if left:
         sys.exit(f"[FAIL] unfilled slots {sorted(set(left))}")
     return template
+
+
+def strip_comments(tex: str) -> str:
+    """Drop the comments of a rendered file, because the paper repository carries none.
+
+    A whole-line comment goes. An inline comment loses its text, and its % stays
+    where it directly follows text, because there it suppresses the line-end
+    space. The typeset page does not change.
+    """
+    out = []
+    for line in tex.split("\n"):
+        m = re.search(r"(?<!\\)(?:\\\\)*%", line)
+        if not m:
+            out.append(line)
+            continue
+        before = line[:m.end() - 1]
+        if before.strip():
+            out.append(before + "%" if before[-1] not in " \t" else before.rstrip())
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).lstrip("\n")
 
 
 def title_from_main() -> str:
@@ -224,34 +244,54 @@ title_tex = fill((TPL / "Title_Page.tpl.tex").read_text(encoding="utf-8"), dict(
 # ---------------------------------------------------------------- cover letter
 cl = cfg["cover_letter"]
 decl = []
-# declarations.title_page_sentence: false drops the sentence on the separate title page
-# (the letter of 2026-11-22 was sent without it); an anonymous submission always keeps it.
-if anonymous or d.get("title_page_sentence", True):
+# declarations.title_page_sentence: false drops the sentence on the separate title page,
+# also under double-anonymized review, where the title page is uploaded as its own file anyway.
+if d.get("title_page_sentence", True):
     decl.append("A separate title page carries the author details, as the double-anonymized review requires."
                 if anonymous else "A separate title page carries the author details and biographies.")
-if d.get("originality", True):
-    decl.append("We confirm that this work is original, has not been published elsewhere and is not under consideration by another journal.")
-if d.get("all_authors_approved", True):
-    decl.append(f"All authors have approved the manuscript and agree with its submission to \\journalname{{{journal}}}.")
+# originality and all_authors_approved: true prints the standard sentence, and a
+# string prints the authors' own sentence in its place.
+for k, standard in (("originality", "We confirm that this work is original, has not been published elsewhere "
+                                    "and is not under consideration by another journal."),
+                    ("all_authors_approved", "All authors have approved the manuscript and agree with its "
+                                             f"submission to \\journalname{{{journal}}}.")):
+    v = d.get(k, True)
+    if v:
+        decl.append(esc(v) if isinstance(v, str) else standard)
 for k in ("competing_interests", "data_availability", "ai_use", "ethics"):
     if d.get(k):
         decl.append(esc(d[k]))
 entries = bib_entries(cl.get("fit_citekeys") or [])
-# The journal-fit paragraph follows the method and its results, as in the JMS
-# letter of 2026-12-06: the journal's recent papers, how this study builds on
-# them (fit_gap) and why it suits the readership (significance). An empty
-# fit_close or significance is simply left out.
-close = " ".join(t for t in (esc(cl.get("fit_close") or ""), esc(cl.get("significance") or "")) if t)
-if entries:
-    fit_paragraph = (f"\\journalname{{{journal}}} has published several studies on {esc(cl['fit_topic'])} "
-                     f"({'; '.join(harvard_inline(e) for e in entries)}). % style-exempt: Harvard citation list\n"
-                     + " ".join(t for t in (esc(cl['fit_gap']), close) if t))
-elif cl.get("fit_statement"):
-    print("[WARN] cover_letter.fit_citekeys is empty: the fit paragraph opens with fit_statement and cites "
-          "nothing; the skill prefers 3-5 recent papers of the target journal")
-    fit_paragraph = " ".join(t for t in (esc(cl['fit_statement']), close) if t)
+by_key = {e["key"]: e for e in entries}
+# The journal-fit paragraph follows the method and its results: the journal's
+# recent papers, how this study builds on them (fit_gap) and why it suits the
+# readership (significance). fit_statement, when given, is its opening in the
+# authors' own words, with \cite{key} where a paper is cited. Otherwise the
+# opening is generated from fit_topic. Either way the reference list after the
+# signature holds the fit_citekeys papers, so the two must name the same ones.
+statement = cl.get("fit_statement") or ""
+if statement:
+    cited = [k.strip() for grp in re.findall(r"\\cite\{([^}]*)\}", statement) for k in grp.split(",")]
+    if set(cited) != set(by_key):
+        sys.exit(f"[FAIL] fit_statement cites {sorted(set(cited))} but fit_citekeys lists {sorted(by_key)}, "
+                 "and the letter's reference list prints the fit_citekeys papers")
+    if any(n != cfg["journal"] for n in re.findall(r"\\journalname\{([^}]*)\}", statement)):
+        sys.exit("[FAIL] fit_statement names a journal other than journal: in submission.yaml")
+    if not entries:
+        print("[WARN] the fit paragraph cites nothing; the skill prefers 3-5 recent papers of the target journal")
+    opening = re.sub(r"\\cite\{([^}]*)\}",
+                     lambda m: "(" + "; ".join(harvard_inline(by_key[k.strip()]) for k in m.group(1).split(",")) + ")",
+                     esc(statement))
+elif entries:
+    opening = (f"\\journalname{{{journal}}} has published several studies on {esc(cl['fit_topic'])} "
+               f"({'; '.join(harvard_inline(e) for e in entries)}).")
 else:
     sys.exit("[FAIL] cover_letter needs fit_citekeys (3-5 recent papers of the target journal) or a fit_statement")
+# An empty fit_gap, fit_close or significance is simply left out.
+fit_paragraph = " ".join(t for t in (opening, esc(cl.get("fit_gap") or ""), esc(cl.get("fit_close") or ""),
+                                     esc(cl.get("significance") or "")) if t)
+closing = esc(cl.get("closing") or "Thank you for considering our manuscript. Please do not hesitate to "
+                                   "contact me if any further information is required.")
 reviewers = ""
 if cl.get("suggested_reviewers"):
     items = "".join(f"  \\item {esc(r['name'])}, {esc(r['affiliation'])}, {esc(r['email'])}. {esc(r.get('reason', ''))}\n" for r in cl["suggested_reviewers"])
@@ -265,22 +305,24 @@ sig = (f"{esc(signatory['name'])}\\\\[0.2em]\n"
        + f"{esc(sf['department'])}, {place(sf)}.\\\\\n"
        + (f"Tel: {esc(signatory['tel'])}\\\\\n" if signatory.get("tel") else "")
        + f"E-mail: \\href{{mailto:{esc(signatory['email'])}}}{{{esc(signatory['email'])}}}\n")
-# The heading stays with the first entry and no entry is split across pages.
-refs = ("\\vspace{1.4em}\n{\\bfseries References}\\par\\nopagebreak\n\\small\\interlinepenalty=10000\n"
-        + "".join(harvard_ref(e) + "\\par\n" for e in entries)) if entries else ""
+# The heading and the entries form one unbreakable block, so a list that does not
+# fit under the signature moves to the next page whole instead of leaving its
+# heading or an entry behind. The spacing inside the block is that of the page.
+refs = ("\\vspace{1.4em}\n\\noindent\\begin{minipage}[t]{\\linewidth}\n\\setlength{\\parskip}{0.7em}\n"
+        "{\\bfseries References}\\par\n\\small\n"
+        + "".join(harvard_ref(e) + "\\par\n" for e in entries) + "\\end{minipage}\n") if entries else ""
 letter_tex = fill((TPL / "Cover_Letter.tpl.tex").read_text(encoding="utf-8"), dict(
     date=esc(date), editor=esc(cfg.get("editor", "Editor")), title=esc(title),
     article_type=article_type, journal=journal,
     problem=esc(cl["problem"]), idea=esc(cl["idea"]),
     components=" ".join(esc(c) for c in cl["components"]), result=esc(cl["result"]),
     fit_paragraph=fit_paragraph,
-    declarations=" ".join(decl), reviewers=reviewers, signatory_block=sig, references=refs))
+    declarations=" ".join(decl), reviewers=reviewers, closing=closing, signatory_block=sig, references=refs))
 
 # ---------------------------------------------------------------- main.tex author block (CAS syntax)
 fm = PAPER / "frontmatter-authors.tex"                 # main.tex: \input{frontmatter-authors}
 if anonymous:
-    fm.write_text("% anonymous submission: author block intentionally empty (see submission/Title_Page.pdf)\n"
-                  "% generated from submission.yaml by make_submission.py -- do not edit\n", encoding="utf-8")
+    fm.write_text("", encoding="utf-8")               # the identity is on the title page only
 else:
     tag_of = {k: str(i + 1) for i, k in enumerate(aff)}
     lines = []
@@ -310,12 +352,12 @@ else:
     lines.append("\\newcommand{\\fundingstatement}{"
                  + (f"This work was supported by {esc(join_and(funding))}." if funding else "")
                  + "}")
-    fm.write_text("% generated from submission.yaml by make_submission.py -- do not edit\n" + "\n".join(lines) + "\n", encoding="utf-8")
+    fm.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 # ---------------------------------------------------------------- write, compile, clean
 OUT.mkdir(parents=True, exist_ok=True)
-(OUT / "Title_Page.tex").write_text(title_tex, encoding="utf-8")
-(OUT / "Cover_Letter.tex").write_text(letter_tex, encoding="utf-8")
+(OUT / "Title_Page.tex").write_text(strip_comments(title_tex), encoding="utf-8")
+(OUT / "Cover_Letter.tex").write_text(strip_comments(letter_tex), encoding="utf-8")
 print(f"[OK] rendered {OUT / 'Title_Page.tex'} and {OUT / 'Cover_Letter.tex'}; authors -> {fm}")
 if not args.no_pdf:
     for stem in ("Title_Page", "Cover_Letter"):
