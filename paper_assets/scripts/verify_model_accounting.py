@@ -22,8 +22,9 @@ No policy is run and torch is not needed. Three sources are checked.
    pre-training, the baselines by an unrecorded rule), so their two references
    are fitted per run and the largest residual is reported.
 3. The motor-assembly case: the seven smoke runs, which record every event with
-   its cost, and the two formal-run schedules drawn in the Gantt figure, whose
-   two-stage objectives must match Table 8.
+   its cost, and the two formal-run schedules of the audited Gantt chart, whose
+   two-stage objectives must match Table 8. The paper prints neither the chart
+   nor this check.
 
 Outputs (figures/data/):
     model_check.csv      one row per checked schedule
@@ -407,8 +408,8 @@ def case_smoke() -> list[dict]:
 
 
 def case_plotted() -> list[dict]:
-    """The two formal-run schedules of the Gantt figure (HCMAGRL seed 42 and the
-    two-stage construction), recovered from the figure's vector paths.
+    """The two formal-run schedules of the audited Gantt chart (HCMAGRL seed 42 and
+    the two-stage construction), recovered from the chart's vector paths.
 
     The spans carry no module and no job, so the module of an installation is
     the one that serves the next product on its station, that of a removal the

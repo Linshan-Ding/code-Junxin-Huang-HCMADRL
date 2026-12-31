@@ -3,14 +3,16 @@
 
     cd paper_assets && python3 scripts/recover_industrial_plots.py [--revision 48f3cfb]
 
-Why this exists. run_07_export_paper.py drew Figures 16 and 17 from the
-aggregate of the formal run, and that result tree is not in this repository.
+Why this exists. run_07_export_paper.py drew the trade-off figure (Figure 16)
+and the Gantt chart, which the paper no longer prints, from the aggregate of
+the formal run, and that result tree is not in this repository.
 The audited exports are: the two result tables, which
 make_industrial_macros.py already reads, and the two vector figures. A vector
 PDF stores every plotted coordinate exactly, so this script reads the figures
 of the given paper revision and writes what they plot to
 figures/data/industrial/plotted.json, from which make_industrial_figures.py
-redraws them in the current style. Nothing is estimated or typed by hand.
+redraws the trade-off figure in the current style. verify_model_accounting.py
+checks the two schedules. Nothing is estimated or typed by hand.
 
 What is read
   * fig_industrial_performance.pdf: the pooled non-dominated points of panel

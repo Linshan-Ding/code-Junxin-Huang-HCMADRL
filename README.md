@@ -179,7 +179,7 @@ Set-Location 'D:\Python project\code-Junxin-Huang-HCMADRL'
 & 'E:\anaconda3\envs\python3.13\python.exe' scripts/industrial/run_08_compile_check.py
 ```
 
-第 07 步生成工业案例独立命名的表格、三张图、结果宏（含正文引用的相对差距、倍数与小时数，公式在 `industrial_case/macros.py`）和结果文字。产物默认不着色，投修订稿时在底层命令加 `--revision-color blue`。固定种子 42、平衡权重的 HCMAGRL 与 TwoStage 甘特图不择优挑选。第 08 步编译 `main.pdf`，保留日志，并运行 `check.py`。各自退出码为 0 才算该步骤成功，最后仍需目检 PDF。
+第 07 步生成工业案例独立命名的表格、三张图、结果宏（含正文引用的相对差距、倍数与小时数，公式在 `industrial_case/macros.py`）和结果文字。产物默认不着色，投修订稿时在底层命令加 `--revision-color blue`。固定种子 42、平衡权重的 HCMAGRL 与 TwoStage 甘特图不择优挑选；论文正文已不再使用这张图，导出后不必提交到论文仓库。第 08 步编译 `main.pdf`，保留日志，并运行 `check.py`。各自退出码为 0 才算该步骤成功，最后仍需目检 PDF。
 
 导出缺少正式数据时在写论文产物前失败；不能用 smoke 替代。编译入口也可独立检查当前待实验草稿。详细编译器查找、输入输出和覆盖范围见[工业案例论文导出](paper_assets/README.md#工业案例论文导出)。
 
@@ -250,7 +250,7 @@ Set-Location 'D:\Python project\code-Junxin-Huang-HCMADRL'
 | 论文 `tables/industrial_result_figures.tex`、`industrial_findings.tex`、`macros/industrial-results.tex` | 07 | 图引用、真实结果文字及结果就绪标记 |
 | 论文 `figures/fig_industrial_system.pdf` | 07 | 五工位产线、二十个产品专用模块与各工位装配工序示意图，由 `industrial_case/figures/fig_industrial_system.tex`（TikZ）编译，需要 `pdflatex` |
 | 论文 `figures/fig_industrial_performance.pdf` | 07 | Pareto 与时间敏感性组合图 |
-| 论文 `figures/fig_industrial_gantt.pdf` | 07 | 预指定 HCMAGRL／TwoStage 对照甘特图 |
+| 论文 `figures/fig_industrial_gantt.pdf` | 07 | 预指定 HCMAGRL／TwoStage 对照甘特图；正文已不使用 |
 | `paper_assets/figures/_proofs/industrial/*.png` | 07 | 目检稿，不作为实验输入 |
 | 论文 `main.pdf`、`main.log` | 08 | 稿件、编译和一致性检查 |
 | `runner_logs/` | 每次入口启动 | 执行命令、时间与错误诊断 |
