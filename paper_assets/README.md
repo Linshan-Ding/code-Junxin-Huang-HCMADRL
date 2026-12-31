@@ -46,12 +46,12 @@ Set-Location 'D:\Python project\code-Junxin-Huang-HCMADRL'
 | 论文 `macros/industrial-results.tex` | 数值宏及正式结果就绪标记 |
 | 论文 `figures/fig_industrial_system.pdf` | 五工位和逻辑模块示意图 |
 | 论文 `figures/fig_industrial_performance.pdf` | Pareto／固定调度时间敏感性组合图 |
-| 论文 `figures/fig_industrial_gantt.pdf` | HMAGRL 种子 42、平衡权重与 TwoStage 甘特图 |
+| 论文 `figures/fig_industrial_gantt.pdf` | HMAGRL 种子 42、平衡权重与 TwoStage 甘特图；正文已不使用，导出后不必提交到论文仓库。绘图代码所在的 `industrial_case/export.py` 计入实验结果签名，因此未作改动 |
 | 本目录 `figures/_proofs/industrial/*.png` | 三张图的目检稿 |
 
 导出使用已有 NumPy／Pandas／Matplotlib 环境，示意图也是 Matplotlib 矢量图，不需要先编译 TikZ。PDF 最终宽度为 164.6 mm。新增案例只有少量代表解，绘制实际非支配点，不对稀疏点做核密度估计；原合成实验 Pareto 联合图的特殊样式继续保留。
 
-覆盖范围限于工业案例独立命名的表格、宏、图片及上述工业聚合目录，原实验产物不受影响。产物默认不着色；要把它们标成修订文字时，用底层命令 `python -m industrial_case export-paper --profile full --revision-color blue`。只持有导出的两张结果表而没有聚合 CSV 时，`python3 scripts/make_industrial_macros.py` 用同一公式（`industrial_case/macros.py`）从表格重建 `macros/industrial-results.tex`。同样只持有已审计产物时，`python3 scripts/make_industrial_figures.py` 编译 Figure 15 的 TikZ 源码（`industrial_case/figures/fig_industrial_system.tex`），用论文中的方法名从表格自身数值重写两张结果表，并按 `figures/data/industrial/plotted.json` 重绘 Figure 16 与 Figure 17。该 JSON 由 `python3 scripts/recover_industrial_plots.py` 从论文仓库历史版本（默认 `48f3cfb`）中审计导出的两张矢量图读出，需要 PyMuPDF；写出前会核对公开需求与加工时间、各工位安装与拆卸的众数时间，以及结果表中的确定性方法数值。三者都调用 `industrial_case/export.py` 的同一绘图与制表函数，之后正式导出得到的图表风格相同。记录齐全仍可能存在不可行运行，应同时查看可行率和有效样本数，不删除失败记录。
+覆盖范围限于工业案例独立命名的表格、宏、图片及上述工业聚合目录，原实验产物不受影响。产物默认不着色；要把它们标成修订文字时，用底层命令 `python -m industrial_case export-paper --profile full --revision-color blue`。只持有导出的两张结果表而没有聚合 CSV 时，`python3 scripts/make_industrial_macros.py` 用同一公式（`industrial_case/macros.py`）从表格重建 `macros/industrial-results.tex`。同样只持有已审计产物时，`python3 scripts/make_industrial_figures.py` 编译 Figure 15 的 TikZ 源码（`industrial_case/figures/fig_industrial_system.tex`），用论文中的方法名从表格自身数值重写两张结果表，并按 `figures/data/industrial/plotted.json` 重绘 Figure 16；JSON 中甘特图的两个调度只供 `verify_model_accounting.py` 核对，正文已不使用甘特图。该 JSON 由 `python3 scripts/recover_industrial_plots.py` 从论文仓库历史版本（默认 `48f3cfb`）中审计导出的两张矢量图读出，需要 PyMuPDF；写出前会核对公开需求与加工时间、各工位安装与拆卸的众数时间，以及结果表中的确定性方法数值。三者都调用 `industrial_case/export.py` 的同一绘图与制表函数，之后正式导出得到的图表风格相同。记录齐全仍可能存在不可行运行，应同时查看可行率和有效样本数，不删除失败记录。
 
 ### 第 08 步：编译、检查与目检
 
@@ -104,7 +104,7 @@ figures/src/fig-{architecture,hetero-graph,action-sets,hmagrl-framework,edge-att
 | [scripts/verify_model_accounting.py](scripts/verify_model_accounting.py) | 提交 `c2c632c` 父版本中的 135 个 HMAGRL 检查点（`git show` 读取，不加载 torch）、各运行的 `worker_details.csv`、工业案例 smoke 运行与 `figures/data/industrial/plotted.json` | 覆盖本目录 `figures/data/model_check.csv` 与 `return_identity.csv`；任何约束违反或目标值不符时以非零码退出 |
 | [scripts/make_tables.py](scripts/make_tables.py) | 本目录的聚合 CSV | 覆盖论文仓库 `tables/` 下生成的表格和 `macros/results.tex`，文件不带注释头 |
 | [scripts/make_industrial_macros.py](scripts/make_industrial_macros.py) | 论文仓库 `tables/industrial_results.tex` 与 `industrial_runtime.tex` | 覆盖论文仓库 `macros/industrial-results.tex`，与 run_07 共用 `industrial_case/macros.py` 的公式 |
-| [scripts/make_industrial_figures.py](scripts/make_industrial_figures.py) | `industrial_case/figures/fig_industrial_system.tex`、论文仓库两张工业结果表、本目录 `figures/data/industrial/plotted.json` | 覆盖论文仓库 `figures/fig_industrial_{system,performance,gantt}.pdf` 与两张工业结果表（只改方法名，数值不变） |
+| [scripts/make_industrial_figures.py](scripts/make_industrial_figures.py) | `industrial_case/figures/fig_industrial_system.tex`、论文仓库两张工业结果表、本目录 `figures/data/industrial/plotted.json` | 覆盖论文仓库 `figures/fig_industrial_{system,performance}.pdf` 与两张工业结果表（只改方法名，数值不变） |
 | [scripts/recover_industrial_plots.py](scripts/recover_industrial_plots.py) | 论文仓库指定历史版本中审计导出的 `fig_industrial_performance.pdf` 与 `fig_industrial_gantt.pdf` | 写入本目录 `figures/data/industrial/plotted.json`；核对不通过时不写出 |
 | [scripts/make_submission.py](scripts/make_submission.py) | 论文仓库 `submission.yaml`（作者信息唯一来源）、`main.tex` 的标题、`cas-refs.bib`、本目录 `templates/*.tpl.tex` | 覆盖论文仓库 `submission/{Title_Page,Cover_Letter}.{tex,pdf}` 与 `frontmatter-authors.tex`（`main.tex` 输入的作者块；`anonymous: true` 时为空文件），写出的文件不带注释；`anonymous: true` 时标题页另印正文隐去的 CRediT 分工、数据与代码地址（`repository`）和利益冲突声明；`declarations.title_page_sentence: false` 时投稿信省去“另附标题页”一句，匿名投稿也照此省去；`declarations.originality` 与 `all_authors_approved` 写成整句时替换标准句；投稿信正文三段，依次写研究问题与建模（`problem`），方法与定性结果（`idea`、`result`），本刊近作、本文在其上的推进与读者契合（`fit_statement` 或 `fit_topic`、`fit_citekeys`、`fit_gap`、`significance`）；`fit_statement` 非空时作为第三段开头原样印出，其中的 `\cite{key}` 印成作者–年份引文，所引文献须与 `fit_citekeys` 一致，信末参考文献列表只印这些文献；`fit_statement` 为空时由 `fit_topic` 生成开头；`fit_gap`、`fit_close` 与 `significance` 留空时省略；`closing` 为结尾致谢句，留空时用默认句 |
 | `figures/src/plot_*.py` | 本目录的聚合 CSV；部分示例数值直接定义在绘图脚本中 | 覆盖论文仓库同名 PDF，以及本目录 `figures/_proofs/` 中的 PNG |
@@ -223,6 +223,7 @@ if ($LASTEXITCODE -ne 0) { throw '论文一致性检查未通过。' }
 - 双盲投稿要同时设置两处：`submission.yaml` 中的 `anonymous: true`，以及 `main.tex` 文档类的 `doubleblind` 选项。`check.py` 核对两者一致。
 - `cas-common.sty` 给 `\ead` 配的图标取自 Elsevier 模板包的 `thumbnails/`，论文仓库没有这个目录。`main.tex` 重定义了 `\Ginclude@graphics`，只跳过路径含 `thumbnails/` 的图片，其他图片缺失时照常报错。
 - `cas-common.sty` 把自己计算总页数前的 `\clearpage` 注释掉了，页脚总页数会少一页，所以 `main.tex` 改用 `lastpage` 宏包给出的总页数。
+- 算法伪代码用 `algpseudocodex` 宏包，语法与 `algpseudocode` 相同，两者不能同时加载。缩进竖线的粗细和颜色由 `main.tex` 中的 `\tikzset{algpxIndentLine/...}` 设定。选项 `noEnd=false` 保留 `end for` 等结束行，去掉该选项则不印结束行，改由竖线末端的折角表示。
 - 日志中约 117 pt 的 overfull hbox 来自模板的 `\maketitle`，页面上没有可见溢出，`check.py` 只把它列为 note。
 
 ## Bash 等价流程
@@ -277,7 +278,7 @@ python3 scripts/check.py --paper "$HCMAGRL_PAPER" --venue eaai
 
 `make_tables.py` 的 `budget_tables()` 以算例为单位：每个算例的统计量是五个权重上 log(F_HMAGRL / F_X) 的均值，F 使用公共参考值；族内四个比较做精确 Wilcoxon 符号秩检验并作 Holm 校正，27 个算例区组上的 Friedman 检验作为总体检验，不做 Nemenyi。输出 `tables/statistics.tex`（评估、族预算、480 条轨迹三种对齐）、`tables/ranks.tex`（平均秩与 Friedman χ²）、`tables/budget_sensitivity.tex`（24 条窗口，以及只用 α_t ∈ {0,1} 的免参考检验）及对应宏，并断言正文陈述的每个结论，例如基线在三种对齐下均显著、消融中只有类型化异构图在三种对齐下均显著。这是对既有日志的事后分析：等预算处的数值来自随机训练策略，没有对应的评估。
 
-`verify_model_accounting.py` 不运行策略。它从 git 历史读取 135 个 HMAGRL 检查点中保存的调度，映射为第 3.4 节修正后模型的变量并逐条检查约束，要求重算的完工时间与成本与仿真记录完全一致；在全部 1215 个运行的每条轨迹上核对第 4.2.4 节命题的回报恒等式；并核对工业案例的 smoke 运行与甘特图中的两个调度。结果写入 `model_check.csv` 与 `return_identity.csv`，`make_tables.py` 的 `model_check_macros()` 由此生成附录 B 引用的宏。
+`verify_model_accounting.py` 不运行策略。它从 git 历史读取 135 个 HMAGRL 检查点中保存的调度，映射为第 3.4 节修正后模型的变量并逐条检查约束，要求重算的完工时间与成本与仿真记录完全一致；在全部 1215 个运行的每条轨迹上核对第 4.2.4 节命题的回报恒等式；并核对工业案例的 smoke 运行与已审计甘特图中的两个调度，后一项核对不再写入论文。结果写入 `model_check.csv` 与 `return_identity.csv`，`make_tables.py` 的 `model_check_macros()` 由此生成附录 B 引用的宏。
 
 ## 一致性检查与验证边界
 

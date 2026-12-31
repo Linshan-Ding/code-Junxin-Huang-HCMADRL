@@ -10,11 +10,14 @@ run but not the result tree, the counterpart of make_industrial_macros.py:
   * Figure 15 is compiled from industrial_case/figures/fig_industrial_system.tex.
   * Tables 8 and 9 are re-emitted from their own parsed values with the method
     names of the paper, so every number stays the audited one.
-  * Figures 16 and 17 are drawn from figures/data/industrial/plotted.json,
-    the plotted data of the audited exports (recover_industrial_plots.py).
+  * Figure 16 is drawn from figures/data/industrial/plotted.json, the plotted
+    data of the audited exports (recover_industrial_plots.py). The Gantt chart
+    of the same file is no longer in the paper and is not drawn.
 
 Every product goes through the drawing and table functions of
-industrial_case/export.py, so a later formal export draws the same figures.
+industrial_case/export.py, so a later formal export draws the same figures. That
+export also writes the Gantt chart, because export.py is part of the code
+signature of the stored case results and was left as it is.
 The paper repository is the sibling checkout by default, or $HCMAGRL_PAPER.
 """
 from __future__ import annotations
@@ -28,8 +31,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from industrial_case.export import (GANTT_PANELS, MULTIPLIERS, comparison_table, gantt_figure,  # noqa: E402
-                                    performance_figure, schematic)
+from industrial_case.export import MULTIPLIERS, comparison_table, performance_figure, schematic  # noqa: E402
 from industrial_case.macros import summary_from_tables  # noqa: E402
 
 PAPER = Path(os.environ.get("HCMAGRL_PAPER", ROOT.parent / "Junxin_Huang_HCMAGRL_RMS_FRT")).resolve()
@@ -51,8 +53,6 @@ def main():
         sys.exit("[FAIL] plotted.json was recovered for other multipliers")
     performance_figure(PAPER, {m: np.asarray(p, dtype=float) for m, p in data["fronts"].items()}, data["replay"])
     print("  fig_industrial_performance.pdf")
-    gantt_figure(PAPER, [(title, data["schedules"][method]) for title, method, _ in GANTT_PANELS])
-    print("  fig_industrial_gantt.pdf")
 
 
 if __name__ == "__main__":
