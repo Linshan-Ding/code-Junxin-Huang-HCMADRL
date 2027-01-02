@@ -220,6 +220,7 @@ if ($LASTEXITCODE -ne 0) { throw '论文一致性检查未通过。' }
 论文仓库只保存 Overleaf 编译和投稿需要的文件，不带说明文档。与它有关的几点记在这里：
 
 - `main.pdf` 和 `submission/*.pdf` 不纳入版本管理。论文仓库与 Overleaf 同步，每次生成都会变化的二进制文件容易与 Overleaf 端的修改冲突，投稿前在本地运行 `make_submission.py` 生成即可。
+- 在 Overleaf 中打开 `submission/Title_Page.tex` 或 `submission/Cover_Letter.tex` 后点 Recompile，编译的就是当前打开的文件。Overleaf 编译一个项目里的所有文件时都用作业名 `output` 和同一个保留的目录，因此这两个文件会先遇到正稿留下的 `output.aux`。其中宏包写入的命令（例如 `algpseudocodex` 竖线的 `\pgfsyspdfmark`）它们并不认识，报错满 100 个就会终止，得不到 PDF。模板在 `\begin{document}` 前用 `\let\@input\@gobble` 跳过 `.aux`，所以这两个文件里不能使用 `\ref` 和 `\cite`。`make_submission.py` 编译时先放入正稿的 `main.aux`，用来检查这一点。
 - 双盲投稿要同时设置两处：`submission.yaml` 中的 `anonymous: true`，以及 `main.tex` 文档类的 `doubleblind` 选项。`check.py` 核对两者一致。
 - `cas-common.sty` 给 `\ead` 配的图标取自 Elsevier 模板包的 `thumbnails/`，论文仓库没有这个目录。`main.tex` 重定义了 `\Ginclude@graphics`，只跳过路径含 `thumbnails/` 的图片，其他图片缺失时照常报错。
 - `cas-common.sty` 把自己计算总页数前的 `\clearpage` 注释掉了，页脚总页数会少一页，所以 `main.tex` 改用 `lastpage` 宏包给出的总页数。
