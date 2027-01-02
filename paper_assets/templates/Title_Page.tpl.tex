@@ -18,6 +18,13 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.5em}
 \pagestyle{empty}
+% Overleaf compiles every file of a project under the job name "output" in one
+% directory that it keeps. This file would therefore start by reading the .aux of
+% the manuscript, whose package commands it does not know, and stop after 100
+% errors. It has no cross-references, so it reads no .aux at all.
+\makeatletter
+\let\@input\@gobble
+\makeatother
 
 \begin{document}
 

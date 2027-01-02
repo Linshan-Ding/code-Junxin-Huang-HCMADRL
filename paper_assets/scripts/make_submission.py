@@ -24,6 +24,7 @@ import argparse
 import datetime as dt
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -361,6 +362,10 @@ OUT.mkdir(parents=True, exist_ok=True)
 print(f"[OK] rendered {OUT / 'Title_Page.tex'} and {OUT / 'Cover_Letter.tex'}; authors -> {fm}")
 if not args.no_pdf:
     for stem in ("Title_Page", "Cover_Letter"):
+        # On Overleaf each file first meets the manuscript's .aux, because all files of a
+        # project share one job name and one directory. Start from that file here too.
+        if (PAPER / "main.aux").exists():
+            shutil.copyfile(PAPER / "main.aux", OUT / f"{stem}.aux")
         for _ in range(2):
             r = subprocess.run([COMPILER, "-interaction=nonstopmode", f"{stem}.tex"], cwd=OUT, capture_output=True, text=True)
         log = (OUT / f"{stem}.log").read_text(errors="replace")
